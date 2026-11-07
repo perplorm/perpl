@@ -16,22 +16,5 @@ if (!class_exists(\Symfony\Component\Console\Application::class)) {
 }
 
 use Propel\Generator\Application;
-use Propel\Runtime\Perpl;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Finder\Finder;
 
-$finder = new Finder();
-$finder->files()->name('*.php')->in(__DIR__ . '/../src/Propel/Generator/Command')->depth(0);
-
-$app = new Application('Perpl CLI', Perpl::VERSION);
-
-$ns = '\\Propel\\Generator\\Command\\';
-
-foreach ($finder as $file) {
-    $r = new \ReflectionClass($ns . $file->getBasename('.php'));
-    if ($r->isSubclassOf(Command::class) && !$r->isAbstract()) {
-        $app->addCommands([$r->newInstance()]); // Using addCommands for BC with Symfony <8.0
-    }
-}
-
-$app->run();
+Application::perplCli()->run();

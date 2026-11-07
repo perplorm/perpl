@@ -35,7 +35,7 @@ DB_PORT=${DB_PORT-3306};
     SET FOREIGN_KEY_CHECKS = 1;
     " || exit 1;
 
-    echo "Creating existing databases and schemas"
+    echo "Creating databases and schemas"
     mysql --host="$DB_HOSTNAME" -P $DB_PORT -u"$DB_USER" -e "
     SET GLOBAL sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));
     CREATE DATABASE $DB_NAME;
@@ -50,4 +50,4 @@ DB_PORT=${DB_PORT-3306};
 
 DIR=`dirname $0`;
 dsn="mysql:host=$DB_HOSTNAME;port=$DB_PORT;dbname=$DB_NAME";
-php $DIR/../../bin/propel test:prepare --vendor="mysql" --dsn="$dsn" --user="$DB_USER" --password="$DB_PW";
+php $DIR/../../bin/perpl test:prepare --vendor="mysql" --dsn="$dsn" --user="$DB_USER" --password="$DB_PW";
