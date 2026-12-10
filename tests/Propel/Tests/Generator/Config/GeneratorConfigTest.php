@@ -29,7 +29,6 @@ use Propel\Generator\Util\BehaviorLocator;
 use Propel\Runtime\Connection\ConnectionWrapper;
 use Propel\Tests\TestCase;
 use Propel\Generator\Util\VfsTrait;
-use ReflectionClass;
 
 class GeneratorConfigTest extends TestCase
 {

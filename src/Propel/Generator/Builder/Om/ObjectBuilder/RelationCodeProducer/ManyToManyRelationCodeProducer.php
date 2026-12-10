@@ -9,6 +9,8 @@ use Propel\Generator\Builder\Util\EntityObjectClassNames;
 use Propel\Generator\Model\CrossRelation;
 use Propel\Generator\Model\ForeignKey;
 use function array_search;
+use function implode;
+use function ksort;
 
 /**
  * Produces code for cross/many-to-many relations that requires only an element
@@ -203,39 +205,23 @@ class ManyToManyRelationCodeProducer extends AbstractManyToManyCodeProducer
         $middleQueryClassName = $this->middleTableNames->useQueryStubClassName();
 
         $crossPks = $this->crossRelation->getMiddleTable()->getPrimaryKey();
+        $pkGetters = $this->resolvePkGettersInOrder($crossPks);
+        $inArrayIndent = "\n                    ";
+        $pkArrayGetters = implode(",$inArrayIndent", $pkGetters);
 
         $script .= "
         if (\$this->$scheduledForDeletionVarName !== null && !\$this->{$scheduledForDeletionVarName}->isEmpty()) {
             \$pks = [];
             foreach (\$this->{$scheduledForDeletionVarName} as \$entry) {
-                \$entryPk = [];\n";
-
-        foreach ($this->crossRelation->getIncomingForeignKey()->getColumnObjectsMapping() as $reference) {
-            $local = $reference['local'];
-            $foreign = $reference['foreign'];
-
-            $idx = array_search($local, $crossPks, true);
-            $script .= "
-                \$entryPk[$idx] = \$this->get{$foreign->getPhpName()}();";
-        }
-
-        $crossFK = $this->crossRelation->getCrossForeignKeys()[0];
-        foreach ($crossFK->getColumnObjectsMapping() as $reference) {
-            $local = $reference['local'];
-            $foreign = $reference['foreign'];
-
-            $idx = array_search($local, $crossPks, true);
-            $script .= "
-                \$entryPk[$idx] = \$entry->get{$foreign->getPhpName()}();";
-        }
+                \$pks[] = [
+                    $pkArrayGetters,
+                ];
+            }\n";
 
         $targetIdentifierPlural = $this->names->getTargetIdentifier(true);
         $targetVar = $this->names->getTargetIdentifier(false, true);
 
         $script .= "
-                \$pks[] = \$entryPk;
-            }
-
             {$middleQueryClassName}::create()
                 ->filterByPrimaryKeys(\$pks)
                 ->delete(\$con);
@@ -250,6 +236,40 @@ class ManyToManyRelationCodeProducer extends AbstractManyToManyCodeProducer
                 }
             }
         }\n";
+    }
+
+    /**
+     * @param array<\Propel\Generator\Model\Column> $crossPks
+     *
+     * @return array<string>
+     */
+    protected function resolvePkGettersInOrder(array $crossPks): array
+    {
+        $pkGetters = [];
+
+        foreach ($this->crossRelation->getIncomingForeignKey()->getColumnObjectsMapping() as $reference) {
+            $local = $reference['local'];
+            $idx = array_search($local, $crossPks, true);
+
+            $foreign = $reference['foreign'];
+            $columnName = $foreign->getPhpName();
+
+            $pkGetters[$idx] = "\$this->get{$columnName}()";
+        }
+
+        $crossFK = $this->crossRelation->getCrossForeignKeys()[0];
+        foreach ($crossFK->getColumnObjectsMapping() as $reference) {
+            $local = $reference['local'];
+            $idx = array_search($local, $crossPks, true);
+
+            $foreign = $reference['foreign'];
+            $columnName = $foreign->getPhpName();
+
+            $pkGetters[$idx] = "\$entry->get{$columnName}()";
+        }
+        ksort($pkGetters);
+
+        return $pkGetters;
     }
 
     /**

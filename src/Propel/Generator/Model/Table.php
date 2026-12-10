@@ -20,6 +20,7 @@ use function array_any;
 use function array_filter;
 use function array_find;
 use function array_find_key;
+use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_reduce;
@@ -1998,9 +1999,14 @@ class Table extends ScopedMappingModel
         $orNull = $nullable ? '|null' : '';
         $columnTypes = array_map(fn (Column $col) => $col->resolveQualifiedType() . $orNull, $this->getPrimaryKey());
 
-        return count($columnTypes) > 1
-            ? 'array{' . implode(', ', $columnTypes) . '}'
-            : (reset($columnTypes) ?: 'null');
+        if (count($columnTypes) <= 1) {
+            return reset($columnTypes) ?: 'null';
+        }
+
+        $offsetKeys = array_map(fn ($offset, $key) => "$offset: $key", array_keys($columnTypes), $columnTypes);
+        $offsetKeysCsv = implode(', ', $offsetKeys);
+
+        return 'array{' . $offsetKeysCsv . '}';
     }
 
     /**
