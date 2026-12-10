@@ -2140,12 +2140,12 @@ $indent};";
         if ($hasPostDoSave) {
             if ($this->hasBehaviorModifier('preUpdate')) {
                 $script .= "
-            \$isInsert = \$this->isNew();";
+        \$isInsert = \$this->isNew();";
             }
             $script .= "
-            \$wasPersisted = false;";
+        \$wasPersisted = false;";
         }
-        $this->applyBehaviorModifier('preDoSave', $script, '            ');
+        $this->applyBehaviorModifier('preDoSave', $script, '        ');
 
         $script .= "
         if (\$this->isNew() || \$this->isModified()) {
@@ -2189,7 +2189,7 @@ $indent};";
 
         if ($hasPostDoSave) {
             $script .= "
-                \$wasPersisted = true;";
+            \$wasPersisted = true;";
         }
         $script .= "
         }\n";
@@ -2230,31 +2230,31 @@ $indent};";
      */
     protected function addDoSavePostReferrers(string &$script, bool $reloadOnUpdate): void
     {
-        $this->applyBehaviorModifier('postDoSave', $script, '            ');
+        $this->applyBehaviorModifier('postDoSave', $script, '        ');
         if ($this->hasBehaviorModifier('preUpdate')) {
             // Only apply preUpdate behavior modifiers (e.g. timestampable) when an
             // existing row was unmodified before doSave() and became dirty afterward.
             $script .= "
-            if (!\$isInsert && !\$wasPersisted && \$this->isModified()) {";
-            $this->applyBehaviorModifier('preUpdate', $script, '                ');
+        if (!\$isInsert && !\$wasPersisted && \$this->isModified()) {";
+            $this->applyBehaviorModifier('preUpdate', $script, '            ');
             $script .= "
+        }";
+        }
+        $script .= "
+        if (\$this->isModified()) {
+            \$updatedRows = \$this->doUpdate(\$con);
+            if (!\$wasPersisted) {
+                \$affectedRows += \$updatedRows;
+            }";
+        if ($reloadOnUpdate) {
+            $script .= "
+            if (!\$skipReload) {
+                \$reloadObject = true;
             }";
         }
         $script .= "
-            if (\$this->isModified()) {
-                \$updatedRows = \$this->doUpdate(\$con);
-                if (!\$wasPersisted) {
-                    \$affectedRows += \$updatedRows;
-                }";
-        if ($reloadOnUpdate) {
-            $script .= "
-                if (!\$skipReload) {
-                    \$reloadObject = true;
-                }";
-        }
-        $script .= "
-                \$this->resetModified();
-            }\n";
+            \$this->resetModified();
+        }\n";
     }
 
     /**

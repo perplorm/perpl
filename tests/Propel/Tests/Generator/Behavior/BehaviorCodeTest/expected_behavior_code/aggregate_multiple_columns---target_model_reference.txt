@@ -26,8 +26,44 @@ public function computeAggregatedColumnsFromSourceTable(ConnectionInterface $con
  */
 public function updateAggregatedColumnsFromSourceTable(ConnectionInterface $con)
 {
+    if ($this->alreadyInSave) {
+        // Defer recomputation until parent doSave() finishes persisting all children.
+        $this->needUpdateAggregatedColumnsFromSourceTable = true;
+
+        return;
+    }
+
     $aggregatedValues = $this->computeAggregatedColumnsFromSourceTable($con);
-    $this->setTotalScore($aggregatedValues[0]);
-    $this->setNumberOfScores($aggregatedValues[1]);
+    if (is_array($aggregatedValues)) {
+        $this->setTotalScore($aggregatedValues[0]);
+        $this->setNumberOfScores($aggregatedValues[1]);
+    }
     $this->save($con);
+}
+
+
+objectAttributes:
+
+// aggregate_multiple_columns behavior
+/**
+ * Tracks deferred aggregate recomputation during a parent cascade save().
+ */
+protected bool $needUpdateAggregatedColumnsFromSourceTable = false;
+
+
+preDoSave:
+
+// aggregate_multiple_columns behavior
+$this->needUpdateAggregatedColumnsFromSourceTable = ($this->sourceTablesScheduledForDeletion !== null && !$this->sourceTablesScheduledForDeletion->isEmpty());
+
+postDoSave:
+
+// aggregate_multiple_columns behavior
+if ($this->needUpdateAggregatedColumnsFromSourceTable) {
+    $this->needUpdateAggregatedColumnsFromSourceTable = false;
+    $aggregatedValues = $this->computeAggregatedColumnsFromSourceTable($con);
+    if (is_array($aggregatedValues)) {
+        $this->setTotalScore($aggregatedValues[0]);
+        $this->setNumberOfScores($aggregatedValues[1]);
+    }
 }

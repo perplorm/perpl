@@ -25,6 +25,36 @@ public function computeRelatedEntries(ConnectionInterface $con)
  */
 public function updateRelatedEntries(ConnectionInterface $con)
 {
+    if ($this->alreadyInSave) {
+        // Defer recomputation until parent doSave() finishes persisting all children.
+        $this->needUpdateRelatedEntries = true;
+
+        return;
+    }
+
     $this->setRelatedEntries($this->computeRelatedEntries($con));
     $this->save($con);
+}
+
+
+objectAttributes:
+
+// aggregate_column behavior
+/**
+ * Tracks deferred aggregate recomputation during a parent cascade save().
+ */
+protected bool $needUpdateRelatedEntries = false;
+
+
+preDoSave:
+
+// aggregate_column behavior
+$this->needUpdateRelatedEntries = ($this->sourceTablesScheduledForDeletion !== null && !$this->sourceTablesScheduledForDeletion->isEmpty());
+
+postDoSave:
+
+// aggregate_column behavior
+if ($this->needUpdateRelatedEntries) {
+    $this->needUpdateRelatedEntries = false;
+    $this->setRelatedEntries($this->computeRelatedEntries($con));
 }

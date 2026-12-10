@@ -224,10 +224,8 @@ class AggregateMultipleColumnsBehavior extends Behavior
 
         return "/**
  * Tracks deferred aggregate recomputation during a parent cascade save().
- *
- * @var bool
  */
-protected \$needUpdate{$aggregationName} = false;
+protected bool \$needUpdate{$aggregationName} = false;
 ";
     }
 
@@ -242,8 +240,9 @@ protected \$needUpdate{$aggregationName} = false;
     public function preDoSave(ObjectBuilder $builder): string
     {
         $aggregationName = $this->getAggregationName();
+        $isScheduledDeletionConditionCode = $builder->getScheduledDeletionCondition($this->getForeignKey());
 
-        return "\$this->needUpdate{$aggregationName} = {$builder->getScheduledDeletionCondition($this->getForeignKey())};";
+        return "\$this->needUpdate{$aggregationName} = $isScheduledDeletionConditionCode;";
     }
 
     /**

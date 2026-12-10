@@ -395,7 +395,7 @@ class AggregateColumnBehaviorTest extends BookstoreTestBase
             }
         }
 
-        $this->fail(sprintf('Item with ID %d not found in collection.', $id));
+        $this->fail("Item with ID %id not found in collection.");
     }
 
     protected function populatePoll()
