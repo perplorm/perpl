@@ -469,14 +469,12 @@ addDeleteScheduledItemsCode():
         if ($this->leTeamLeEventDatesScheduledForDeletion !== null && !$this->leTeamLeEventDatesScheduledForDeletion->isEmpty()) {
             $pks = [];
             foreach ($this->leTeamLeEventDatesScheduledForDeletion as $combination) {
-                $entryPk = [];
-
-                $entryPk[0] = $this->getId();
-                $entryPk[1] = $combination[0]->getId();
-                $entryPk[2] = $combination[1]->getId();
-                $entryPk[3] = $combination[2];
-
-                $pks[] = $entryPk;
+                $pks[] = [
+                    $this->getId(),
+                    $combination[0]->getId(),
+                    $combination[1]->getId(),
+                    $combination[2],
+                ];
             }
 
             ChildTeamUserQuery::create()

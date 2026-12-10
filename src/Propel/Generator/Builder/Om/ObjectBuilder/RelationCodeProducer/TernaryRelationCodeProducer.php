@@ -9,6 +9,7 @@ use Propel\Runtime\Collection\ObjectCombinationCollection;
 use function array_map;
 use function array_search;
 use function implode;
+use function ksort;
 use function lcfirst;
 use function ucfirst;
 
@@ -330,48 +331,21 @@ class TernaryRelationCodeProducer extends AbstractManyToManyCodeProducer
         $middleQueryClassName = $this->middleTableNames->useQueryStubClassName();
 
         $crossPks = $this->crossRelation->getMiddleTable()->getPrimaryKey();
+        $pkGetters = $this->resolvePkGettersInOrder($crossPks);
+        $inArrayIndent = "\n                    ";
+        $pkArrayGetters = implode(",$inArrayIndent", $pkGetters);
 
         $script .= "
         if (\$this->$scheduledForDeletionVarName !== null && !\$this->{$scheduledForDeletionVarName}->isEmpty()) {
             \$pks = [];
             foreach (\$this->{$scheduledForDeletionVarName} as \$combination) {
-                \$entryPk = [];\n";
-
-        foreach ($this->crossRelation->getIncomingForeignKey()->getColumnObjectsMapping() as $reference) {
-            $local = $reference['local'];
-            $foreign = $reference['foreign'];
-
-            $idx = array_search($local, $crossPks, true);
-            $script .= "
-                \$entryPk[$idx] = \$this->get{$foreign->getPhpName()}();";
-        }
-
-        $combinationIdx = 0;
-        foreach ($this->crossRelation->getCrossForeignKeys() as $crossFK) {
-            foreach ($crossFK->getColumnObjectsMapping() as $reference) {
-                $local = $reference['local'];
-                $foreign = $reference['foreign'];
-
-                $idx = array_search($local, $crossPks, true);
-                $script .= "
-                \$entryPk[$idx] = \$combination[$combinationIdx]->get{$foreign->getPhpName()}();";
-            }
-            $combinationIdx++;
-        }
-
-        foreach ($this->crossRelation->getUnclassifiedPrimaryKeys() as $pk) {
-            $idx = array_search($pk, $crossPks, true);
-            $script .= "
-                \$entryPk[$idx] = \$combination[$combinationIdx];";
-            $combinationIdx++;
-        }
+                \$pks[] = [
+                    $pkArrayGetters,
+                ];
+            }\n";
 
         $combineVarName = $this->names->getAttributeWithCollectionName();
         $script .= "
-
-                \$pks[] = \$entryPk;
-            }
-
             $middleQueryClassName::create()
                 ->filterByPrimaryKeys(\$pks)
                 ->delete(\$con);
@@ -399,6 +373,47 @@ class TernaryRelationCodeProducer extends AbstractManyToManyCodeProducer
         $script .= "
             }
         }\n";
+    }
+
+    /**
+     * @param array<\Propel\Generator\Model\Column> $crossPks
+     *
+     * @return array<string>
+     */
+    protected function resolvePkGettersInOrder(array $crossPks): array
+    {
+        $pkGetters = [];
+
+        foreach ($this->crossRelation->getIncomingForeignKey()->getColumnObjectsMapping() as $reference) {
+            $local = $reference['local'];
+            $foreign = $reference['foreign'];
+            $idx = array_search($local, $crossPks, true);
+            $columnName = $foreign->getPhpName();
+
+            $pkGetters[$idx] = "\$this->get{$columnName}()";
+        }
+
+        $combinationIdx = 0;
+        foreach ($this->crossRelation->getCrossForeignKeys() as $crossFK) {
+            foreach ($crossFK->getColumnObjectsMapping() as $reference) {
+                $local = $reference['local'];
+                $foreign = $reference['foreign'];
+                $idx = array_search($local, $crossPks, true);
+                $columnName = $foreign->getPhpName();
+
+                $pkGetters[$idx] = "\$combination[$combinationIdx]->get{$columnName}()";
+            }
+            $combinationIdx++;
+        }
+
+        foreach ($this->crossRelation->getUnclassifiedPrimaryKeys() as $pk) {
+            $idx = array_search($pk, $crossPks, true);
+            $pkGetters[$idx] = "\$combination[$combinationIdx]";
+            $combinationIdx++;
+        }
+        ksort($pkGetters);
+
+        return $pkGetters;
     }
 
     /**

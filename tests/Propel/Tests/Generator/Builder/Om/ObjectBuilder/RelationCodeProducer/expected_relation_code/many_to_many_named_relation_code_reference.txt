@@ -276,11 +276,10 @@ addDeleteScheduledItemsCode():
         if ($this->leTeamsScheduledForDeletion !== null && !$this->leTeamsScheduledForDeletion->isEmpty()) {
             $pks = [];
             foreach ($this->leTeamsScheduledForDeletion as $entry) {
-                $entryPk = [];
-
-                $entryPk[1] = $this->getId();
-                $entryPk[0] = $entry->getId();
-                $pks[] = $entryPk;
+                $pks[] = [
+                    $entry->getId(),
+                    $this->getId(),
+                ];
             }
 
             ChildTeamUserQuery::create()
