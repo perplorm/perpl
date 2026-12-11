@@ -7,4 +7,4 @@ echo "using db file $path (set DB_FILE env variable to change)"
 rm -f $path;
 
 dsn="sqlite:$path";
-php $DIR/../../bin/propel test:prepare --vendor="sqlite" --dsn="$dsn";
+php $DIR/../../bin/perpl test:prepare --vendor="sqlite" --dsn="$dsn";

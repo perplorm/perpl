@@ -47,4 +47,4 @@ fi
 
 DIR=`dirname $0`;
 dsn="pgsql:host=$DB_HOSTNAME;port=$DB_PORT;dbname=$DB_NAME";
-php $DIR/../../bin/propel test:prepare --vendor="pgsql" --dsn="$dsn" --user="$DB_USER" --password="$DB_PW";
+php $DIR/../../bin/perpl test:prepare --vendor="pgsql" --dsn="$dsn" --user="$DB_USER" --password="$DB_PW";
