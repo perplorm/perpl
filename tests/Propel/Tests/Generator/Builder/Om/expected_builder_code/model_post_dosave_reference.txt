@@ -1,0 +1,72 @@
+
+    /**
+     * Performs the work of inserting or updating the row in the database.
+     *
+     * If the object is new, it inserts it; otherwise an update is performed.
+     * All related objects are also updated in this method.
+     *
+     * @see static::save()
+     *
+     * @param \Propel\Runtime\Connection\ConnectionInterface $con
+     *
+     * @return int The number of rows affected by this insert/update and any referring fk objects' save() operations.
+     */
+    protected function doSave(ConnectionInterface $con): int
+    {
+        if ($this->alreadyInSave) {
+            return 0;
+        }
+
+        $affectedRows = 0; // initialize var to track total num of affected rows
+        $this->alreadyInSave = true;
+
+        $wasPersisted = false;
+        // aggregate_column behavior
+        $this->needUpdateNbComments = ($this->aggregateCommentsScheduledForDeletion !== null && !$this->aggregateCommentsScheduledForDeletion->isEmpty());
+        if ($this->isNew() || $this->isModified()) {
+            // persist changes
+            if ($this->isNew()) {
+                $this->doInsert($con);
+                $affectedRows += 1;
+            } else {
+                $affectedRows += $this->doUpdate($con);
+            }
+            $this->resetModified();
+            $wasPersisted = true;
+        }
+
+        if ($this->aggregateCommentsScheduledForDeletion !== null) {
+            if (!$this->aggregateCommentsScheduledForDeletion->isEmpty()) {
+                foreach ($this->aggregateCommentsScheduledForDeletion as $aggregateComment) {
+                    // need to save related object because we set the relation to null
+                    $aggregateComment->save($con);
+                }
+                $this->aggregateCommentsScheduledForDeletion = null;
+            }
+        }
+
+        if ($this->collAggregateComments !== null) {
+            foreach ($this->collAggregateComments as $referrerFK) {
+                if (!$referrerFK->isDeleted() && ($referrerFK->isNew() || $referrerFK->isModified())) {
+                    $affectedRows += $referrerFK->save($con);
+                }
+            }
+        }
+
+        // aggregate_column behavior
+        if ($this->needUpdateNbComments) {
+            $this->needUpdateNbComments = false;
+            $this->setNbComments($this->computeNbComments($con));
+        }
+        if ($this->isModified()) {
+            $updatedRows = $this->doUpdate($con);
+            if (!$wasPersisted) {
+                $affectedRows += $updatedRows;
+            }
+            $this->resetModified();
+        }
+
+        $this->alreadyInSave = false;
+
+        return $affectedRows;
+    }
