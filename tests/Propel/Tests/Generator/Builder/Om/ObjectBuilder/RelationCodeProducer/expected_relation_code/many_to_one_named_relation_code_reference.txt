@@ -263,7 +263,7 @@ addMethods():
         if (!$this->collLeTeams->contains($childTeam)) {
             $this->doAddLeTeam($childTeam);
 
-            if ($this->leTeamsScheduledForDeletion && $this->leTeamsScheduledForDeletion->contains($childTeam)) {
+            if ($this->leTeamsScheduledForDeletion?->contains($childTeam)) {
                 $this->leTeamsScheduledForDeletion->remove($this->leTeamsScheduledForDeletion->search($childTeam));
             }
         }

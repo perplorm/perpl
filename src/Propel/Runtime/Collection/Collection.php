@@ -34,8 +34,7 @@ use function is_object;
 use function method_exists;
 use function reset;
 use function serialize;
-use function spl_object_hash;
-use function sprintf;
+use function spl_object_id;
 use function strpos;
 use function strrpos;
 use function substr;
@@ -297,7 +296,7 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
     public function get($key)
     {
         if (!$this->offsetExists($key)) {
-            throw new UnexpectedValueException(sprintf('Unknown key %s.', $key));
+            throw new UnexpectedValueException("Unknown key $key");
         }
 
         return $this->offsetGet($key);
@@ -394,7 +393,7 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
     public function remove($key): void
     {
         if (!$this->offsetExists($key)) {
-            throw new UnexpectedValueException(sprintf('Unknown key %s.', $key));
+            throw new UnexpectedValueException("Unknown key $key");
         }
 
         $this->offsetUnset($key);
@@ -419,19 +418,19 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
      */
     public function contains($element): bool
     {
-        return in_array($element, $this->getArrayCopy(), true);
+        return in_array($element, $this->data, true);
     }
 
     /**
-     * Search an element in the collection
+     * Search key of an element in the collection
      *
      * @param RowFormat $element
      *
-     * @return mixed Returns the key for the element if it is found in the collection, FALSE otherwise
+     * @return mixed
      */
     public function search($element)
     {
-        return array_search($element, $this->getArrayCopy(), true);
+        return array_search($element, $this->data, true);
     }
 
     /**
@@ -465,7 +464,7 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
     public function serialize(): string
     {
         $repr = [
-            'data' => $this->getArrayCopy(),
+            'data' => $this->data,
             'model' => $this->model,
             'fullyQualifiedModel' => $this->fullyQualifiedModel,
         ];
@@ -738,11 +737,11 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
     }
 
     /**
-     * @return string
+     * @return int
      */
-    public function hashCode(): string
+    public function hashCode(): int
     {
-        return spl_object_hash($this);
+        return spl_object_id($this);
     }
 
     /**
