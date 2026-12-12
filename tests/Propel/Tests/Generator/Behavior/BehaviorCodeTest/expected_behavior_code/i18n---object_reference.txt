@@ -361,7 +361,7 @@ objectFilter:
         if (!$this->collTableI18ns->contains($childTableI18n)) {
             $this->doAddTableI18n($childTableI18n);
 
-            if ($this->tableI18nsScheduledForDeletion && $this->tableI18nsScheduledForDeletion->contains($childTableI18n)) {
+            if ($this->tableI18nsScheduledForDeletion?->contains($childTableI18n)) {
                 $this->tableI18nsScheduledForDeletion->remove($this->tableI18nsScheduledForDeletion->search($childTableI18n));
             }
         }

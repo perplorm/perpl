@@ -14,11 +14,10 @@ use Propel\Runtime\Map\RelationMap;
 use Propel\Runtime\Map\TableMap;
 use Propel\Runtime\Perpl;
 use function end;
-use function is_callable;
 use function is_object;
 use function key;
 use function method_exists;
-use function spl_object_hash;
+use function spl_object_id;
 use function ucfirst;
 
 /**
@@ -29,9 +28,20 @@ use function ucfirst;
  */
 class ObjectCollection extends Collection
 {
-    protected array $index = [];
+    /**
+     * Maps PK hash to key in data array. Defaults to object hash if PK is not available.
+     *
+     * @var array<string|int>
+     */
+    protected array $keyIndex = [];
 
-    protected array $indexSplHash = [];
+    /**
+     * Maps object hash to key in data array.
+     * Required for new objects where PK is not yet available.
+     *
+     * @var array<int, string|int>
+     */
+    protected array $objectIndex = [];
 
     /**
      * @param array<RowFormat> $data
@@ -443,14 +453,14 @@ class ObjectCollection extends Collection
     #[\Override]
     public function search($element)
     {
-        $splHash = spl_object_hash($element);
-        if (isset($this->indexSplHash[$splHash])) {
-            return $this->index[$this->indexSplHash[$splHash]];
+        $objectId = spl_object_id($element);
+        if (isset($this->objectIndex[$objectId])) {
+            return $this->objectIndex[$objectId];
         }
 
         $hashCode = $this->getHashCode($element);
-        if (isset($this->index[$hashCode])) {
-            return $this->index[$hashCode];
+        if (isset($this->keyIndex[$hashCode])) {
+            return $this->keyIndex[$hashCode];
         }
 
         return false;
@@ -461,12 +471,12 @@ class ObjectCollection extends Collection
      */
     protected function rebuildIndex(): void
     {
-        $this->index = [];
-        $this->indexSplHash = [];
-        foreach ($this->data as $idx => $value) {
-            $hashCode = $this->getHashCode($value);
-            $this->index[$hashCode] = $idx;
-            $this->indexSplHash[spl_object_hash($value)] = $hashCode;
+        $this->keyIndex = [];
+        $this->objectIndex = [];
+        foreach ($this->data as $idx => $object) {
+            $hashCode = $this->getHashCode($object);
+            $this->keyIndex[$hashCode] = $idx;
+            $this->objectIndex[spl_object_id($object)] = $idx;
         }
     }
 
@@ -478,13 +488,15 @@ class ObjectCollection extends Collection
     #[\Override]
     public function offsetUnset($offset): void
     {
-        if (isset($this->data[$offset])) {
-            if (is_object($this->data[$offset])) {
-                unset($this->indexSplHash[spl_object_hash($this->data[$offset])]);
-                unset($this->index[$this->getHashCode($this->data[$offset])]);
-            }
-            unset($this->data[$offset]);
+        if (!isset($this->data[$offset])) {
+            return;
         }
+        if (is_object($this->data[$offset])) {
+            $object = $this->data[$offset];
+            unset($this->keyIndex[$this->getHashCode($object)]);
+            unset($this->objectIndex[spl_object_id($object)]);
+        }
+        unset($this->data[$offset]);
     }
 
     /**
@@ -519,8 +531,8 @@ class ObjectCollection extends Collection
         $pos = key($this->data);
 
         $hashCode = $this->getHashCode($value);
-        $this->index[$hashCode] = $pos;
-        $this->indexSplHash[spl_object_hash($value)] = $hashCode;
+        $this->keyIndex[$hashCode] = $pos;
+        $this->objectIndex[spl_object_id($value)] = $pos;
     }
 
     /**
@@ -545,16 +557,13 @@ class ObjectCollection extends Collection
             end($this->data);
             $pos = key($this->data);
 
-            $this->index[$hashCode] = $pos;
-            $this->indexSplHash[spl_object_hash($value)] = $hashCode;
+            $this->keyIndex[$hashCode] = $pos;
+            $this->objectIndex[spl_object_id($value)] = $pos;
         } else {
-            if (isset($this->data[$offset])) {
-                unset($this->indexSplHash[spl_object_hash($this->data[$offset])]);
-                unset($this->index[$this->getHashCode($this->data[$offset])]);
-            }
+            $this->offsetUnset($offset);
 
-            $this->index[$hashCode] = $offset;
-            $this->indexSplHash[spl_object_hash($value)] = $hashCode;
+            $this->keyIndex[$hashCode] = $offset;
+            $this->objectIndex[spl_object_id($value)] = $offset;
             $this->data[$offset] = $value;
         }
     }
@@ -569,11 +578,12 @@ class ObjectCollection extends Collection
             return parent::contains($element);
         }
 
-        return isset($this->indexSplHash[spl_object_hash($element)]) || isset($this->index[$this->getHashCode($element)]);
+        return isset($this->objectIndex[spl_object_id($element)])
+            || isset($this->keyIndex[$this->getHashCode($element)]);
     }
 
     /**
-     * Returns the result of $object->hashCode() if available or uses spl_object_hash($object).
+     * Returns the result of $object->hashCode() if available or uses spl_object_id($object).
      *
      * @param mixed $object
      *
@@ -581,10 +591,8 @@ class ObjectCollection extends Collection
      */
     protected function getHashCode($object): string|int
     {
-        if (is_object($object) && is_callable([$object, 'hashCode'])) {
-            return $object->hashCode();
-        }
-
-        return spl_object_hash($object);
+        return is_object($object) && method_exists($object, 'hashCode')
+            ? $object->hashCode()
+            : spl_object_id($object);
     }
 }

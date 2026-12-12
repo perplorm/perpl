@@ -1715,7 +1715,7 @@ $indent};";
     protected function addHashCode(string &$script): void
     {
         $this->declareClass('\RuntimeException');
-        $this->declareGlobalFunction('spl_object_hash');
+        $this->declareGlobalFunction('spl_object_id');
         $primaryKeyFKNames = [];
         $foreignKeyPKCount = 0;
         foreach ($this->getTable()->getForeignKeys() as $foreignKey) {
@@ -1727,25 +1727,17 @@ $indent};";
 
         $script .= "
     /**
-     * If the primary key is not null, return the hashcode of the
-     * primary key. Otherwise, return the hash code of the object.";
-
-        if ($this->getTable()->hasPrimaryKey() || $foreignKeyPKCount > 0) {
-            $script .= "
+     * If the primary key is not null, return a hash-like value of the
+     * primary key. Otherwise, return a hash-like value of the object.
      *
-     * @throws \RuntimeException";
-        }
-
-        $script .= "
-     *
-     * @return string|int Hashcode
+     * @return int
      */
     public function hashCode()
     {";
         // use PK if available
         if ($this->getTable()->hasPrimaryKey()) {
             $this->declareGlobalFunction('crc32', 'json_encode');
-            $this->declareGlobalConstant('JSON_UNESCAPED_UNICODE');
+            $this->declareGlobalConstant('JSON_UNESCAPED_UNICODE', 'JSON_THROW_ON_ERROR');
             $primaryKeys = $this->getTable()->getPrimaryKey();
             $checks = array_map(fn ($pk) => "\$this->get{$pk->getPhpName()}() !== null", $primaryKeys);
             $offset = '                     ';
@@ -1753,10 +1745,8 @@ $indent};";
             $script .= "
         \$pkIsValid = $checkExpression;
         if (\$pkIsValid) {
-            \$json = json_encode(\$this->getPrimaryKey(), JSON_UNESCAPED_UNICODE);
-            if (\$json === false) {
-                throw new RuntimeException('Failed to encode PK as JSON.');
-            }
+            /** @var non-empty-string \$json */
+            \$json = json_encode(\$this->getPrimaryKey(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
             return crc32(\$json);
         }\n";
@@ -1765,7 +1755,7 @@ $indent};";
         // use foreign object hashes if available
         if ($foreignKeyPKCount > 0) {
             $this->declareGlobalFunction('crc32', 'json_encode');
-            $this->declareGlobalConstant('JSON_UNESCAPED_UNICODE');
+            $this->declareGlobalConstant('JSON_UNESCAPED_UNICODE', 'JSON_THROW_ON_ERROR');
             $fkNamesString = "['" . implode("', '", $primaryKeyFKNames) . "']";
             $script .= "
         \$fkFieldNames = $fkNamesString;
@@ -1778,20 +1768,18 @@ $indent};";
 
                 break;
             }
-            \$primaryKeyFKs[] = spl_object_hash(\$fkObject);
+            \$primaryKeyFKs[] = spl_object_id(\$fkObject);
         }
 
         if (\$foreignPksAreValid) {
-            \$json = json_encode(\$primaryKeyFKs, JSON_UNESCAPED_UNICODE);
-            if (\$json === false) {
-                throw new RuntimeException('Failed to encode combined PK as JSON.');
-            }
+            /** @var non-empty-string \$json */
+            \$json = json_encode(\$primaryKeyFKs, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
             return crc32(\$json);
         }\n";
         }
         $script .= "
-        return spl_object_hash(\$this);
+        return spl_object_id(\$this);
     }\n";
     }
 

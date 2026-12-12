@@ -265,7 +265,7 @@ addMethods():
         if (!$this->collTeams->contains($childTeam)) {
             $this->doAddTeam($childTeam);
 
-            if ($this->teamsScheduledForDeletion && $this->teamsScheduledForDeletion->contains($childTeam)) {
+            if ($this->teamsScheduledForDeletion?->contains($childTeam)) {
                 $this->teamsScheduledForDeletion->remove($this->teamsScheduledForDeletion->search($childTeam));
             }
         }

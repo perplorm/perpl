@@ -254,7 +254,7 @@ class OneToManyRelationCodeProducer extends AbstractIncomingRelationCode
         if (!\$this->{$attributeName}->contains($modelVar)) {
             \$this->doAdd{$relationIdentifierSingular}($modelVar);
 
-            if (\$this->{$scheduledForDeletion} && \$this->{$scheduledForDeletion}->contains($modelVar)) {
+            if (\$this->{$scheduledForDeletion}?->contains($modelVar)) {
                 \$this->{$scheduledForDeletion}->remove(\$this->{$scheduledForDeletion}->search($modelVar));
             }
         }

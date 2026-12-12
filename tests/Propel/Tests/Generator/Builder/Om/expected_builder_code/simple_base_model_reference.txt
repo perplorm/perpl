@@ -29,9 +29,10 @@ use function crc32;
 use function implode;
 use function json_encode;
 use function lcfirst;
-use function spl_object_hash;
+use function spl_object_id;
 use function strpos;
 use function substr;
+use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_UNICODE;
 
 /**
@@ -868,26 +869,22 @@ abstract class IdTable implements ActiveRecordInterface, MutableActiveRecordInte
     }
 
     /**
-     * If the primary key is not null, return the hashcode of the
-     * primary key. Otherwise, return the hash code of the object.
+     * If the primary key is not null, return a hash-like value of the
+     * primary key. Otherwise, return a hash-like value of the object.
      *
-     * @throws \RuntimeException
-     *
-     * @return string|int Hashcode
+     * @return int
      */
     public function hashCode()
     {
         $pkIsValid = $this->getId() !== null;
         if ($pkIsValid) {
-            $json = json_encode($this->getPrimaryKey(), JSON_UNESCAPED_UNICODE);
-            if ($json === false) {
-                throw new RuntimeException('Failed to encode PK as JSON.');
-            }
+            /** @var non-empty-string $json */
+            $json = json_encode($this->getPrimaryKey(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
             return crc32($json);
         }
 
-        return spl_object_hash($this);
+        return spl_object_id($this);
     }
 
     /**
