@@ -2036,6 +2036,38 @@ $indent};";
     }
 
     /**
+     * Returns a PHP boolean expression checking whether any scheduled-deletion
+     * collection for the given incoming foreign key is non-empty.
+     *
+     * @param \Propel\Generator\Model\ForeignKey $foreignKey
+     *
+     * @return string
+     */
+    public function getScheduledDeletionCondition(ForeignKey $foreignKey): string
+    {
+        $varNames = [];
+        if (!$foreignKey->isLocalPrimaryKey()) {
+            $relationName = $this->getRefFKPhpNameAffix($foreignKey, true);
+            $varNames[] = lcfirst($relationName) . 'ScheduledForDeletion';
+        }
+
+        foreach ($this->crossRelationCodeProducers as $codeProducer) {
+            if ($codeProducer->getCrossRelation()->getIncomingForeignKey() !== $foreignKey) {
+                continue;
+            }
+            $varNames[] = $codeProducer->getAttributeScheduledForDeletionName();
+        }
+
+        if (!$varNames) {
+            return 'false';
+        }
+
+        $conditions = array_map(fn (string $property) => "(\$this->{$property} !== null && !\$this->{$property}->isEmpty())", $varNames);
+
+        return implode(' || ', $conditions);
+    }
+
+    /**
      * Adds the workhourse doSave() method.
      *
      * @param string $script The script will be modified in this method.
@@ -2092,6 +2124,17 @@ $indent};";
             }
         }
 
+        $hasPostDoSave = $this->hasBehaviorModifier('postDoSave');
+        if ($hasPostDoSave) {
+            if ($this->hasBehaviorModifier('preUpdate')) {
+                $script .= "
+        \$isInsert = \$this->isNew();";
+            }
+            $script .= "
+        \$wasPersisted = false;";
+        }
+        $this->applyBehaviorModifier('preDoSave', $script, '        ');
+
         $script .= "
         if (\$this->isNew() || \$this->isModified()) {
             // persist changes
@@ -2130,7 +2173,13 @@ $indent};";
         }
 
         $script .= "
-            \$this->resetModified();
+            \$this->resetModified();";
+
+        if ($hasPostDoSave) {
+            $script .= "
+            \$wasPersisted = true;";
+        }
+        $script .= "
         }\n";
 
         foreach ($this->crossRelationCodeProducers as $producer) {
@@ -2139,6 +2188,10 @@ $indent};";
 
         foreach ($this->incomingRelationCodeProducers as $producer) {
             $producer->addDeleteScheduledItemsCode($script);
+        }
+
+        if ($hasPostDoSave) {
+            $this->addDoSavePostReferrers($script, $reloadOnUpdate);
         }
 
         $script .= "
@@ -2152,6 +2205,44 @@ $indent};";
         $script .= "
         return \$affectedRows;
     }\n";
+    }
+
+    /**
+     * Emits post-referrer doSave() behavior hooks (e.g. deferred aggregate recomputation)
+     * and persists any resulting column changes in a single update.
+     *
+     * @param string $script The script will be modified in this method.
+     * @param bool $reloadOnUpdate
+     *
+     * @return void
+     */
+    protected function addDoSavePostReferrers(string &$script, bool $reloadOnUpdate): void
+    {
+        $this->applyBehaviorModifier('postDoSave', $script, '        ');
+        if ($this->hasBehaviorModifier('preUpdate')) {
+            // Only apply preUpdate behavior modifiers (e.g. timestampable) when an
+            // existing row was unmodified before doSave() and became dirty afterward.
+            $script .= "
+        if (!\$isInsert && !\$wasPersisted && \$this->isModified()) {";
+            $this->applyBehaviorModifier('preUpdate', $script, '            ');
+            $script .= "
+        }";
+        }
+        $script .= "
+        if (\$this->isModified()) {
+            \$updatedRows = \$this->doUpdate(\$con);
+            if (!\$wasPersisted) {
+                \$affectedRows += \$updatedRows;
+            }";
+        if ($reloadOnUpdate) {
+            $script .= "
+            if (!\$skipReload) {
+                \$reloadObject = true;
+            }";
+        }
+        $script .= "
+            \$this->resetModified();
+        }\n";
     }
 
     /**

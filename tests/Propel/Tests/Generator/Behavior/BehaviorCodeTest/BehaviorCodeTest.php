@@ -220,6 +220,8 @@ class BehaviorCodeTest extends CompareGeneratedCodeTestCase
                 'postSave',
                 'postUpdate',
                 'postInsert',
+                'preDoSave',
+                'postDoSave',
                 'objectClearReferences',
                 'objectCall',
             ],

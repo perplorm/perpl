@@ -170,7 +170,7 @@ class TestCase extends PHPUnitTestCase
      *
      * @return mixed Result of method call
      */
-    public function callMethod(string|object $obj, string $name, array $args = [], string|null $referenceClass = null)
+    public static function callMethod(string|object $obj, string $name, array $args = [], string|null $referenceClass = null)
     {
         $class = new ReflectionClass($referenceClass ?? $obj);
         $method = $class->getMethod($name);

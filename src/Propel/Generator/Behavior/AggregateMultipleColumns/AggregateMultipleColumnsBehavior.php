@@ -10,6 +10,7 @@ use Propel\Generator\Builder\Om\ObjectBuilder;
 use Propel\Generator\Model\Behavior;
 use Propel\Generator\Model\ForeignKey;
 use Propel\Generator\Model\Table;
+use function array_column;
 use function array_key_exists;
 use function array_map;
 use function array_shift;
@@ -215,6 +216,56 @@ class AggregateMultipleColumnsBehavior extends Behavior
     }
 
     /**
+     * @return string
+     */
+    public function objectAttributes(): string
+    {
+        $aggregationName = $this->getAggregationName();
+
+        return "/**
+ * Tracks deferred aggregate recomputation during a parent cascade save().
+ */
+protected bool \$needUpdate{$aggregationName} = false;
+";
+    }
+
+    /**
+     * Initializes the deferred-update flag from scheduled child deletions so DB-hydrated
+     * children (null parent back-ref) and unpooled cascade deletes trigger recomputation.
+     *
+     * @param \Propel\Generator\Builder\Om\ObjectBuilder $builder
+     *
+     * @return string
+     */
+    public function preDoSave(ObjectBuilder $builder): string
+    {
+        $aggregationName = $this->getAggregationName();
+        $isScheduledDeletionConditionCode = $builder->getScheduledDeletionCondition($this->getForeignKey());
+
+        return "\$this->needUpdate{$aggregationName} = $isScheduledDeletionConditionCode;";
+    }
+
+    /**
+     * @return string
+     */
+    public function postDoSave(): string
+    {
+        $aggregationName = $this->getAggregationName();
+        $setterLines = [];
+        foreach ($this->getColumnPhpNames() as $index => $columnPhpName) {
+            $setterLines[] = "        \$this->set{$columnPhpName}(\$aggregatedValues[{$index}]);";
+        }
+
+        return "if (\$this->needUpdate{$aggregationName}) {
+    \$this->needUpdate{$aggregationName} = false;
+    \$aggregatedValues = \$this->compute{$aggregationName}(\$con);
+    if (is_array(\$aggregatedValues)) {
+" . implode("\n", $setterLines) . "
+    }
+}";
+    }
+
+    /**
      * @param \Propel\Generator\Builder\Om\ObjectBuilder $builder
      *
      * @return string
@@ -294,20 +345,22 @@ class AggregateMultipleColumnsBehavior extends Behavior
      */
     protected function addObjectUpdate(): string
     {
-        $table = $this->getTable();
-        $columnPhpNames = array_map(
-            function (array $columnParameters) use ($table) {
-                $columnName = $columnParameters[self::PARAMETER_KEY_COLUMN_NAME];
-
-                return $table->getColumn($columnName)->getPhpName();
-            },
-            $this->getParameter(static::PARAMETER_KEY_COLUMNS),
-        );
-
         return $this->renderLocalTemplate('objectUpdate', [
             'aggregationName' => $this->getAggregationName(),
-            'columnPhpNames' => $columnPhpNames,
+            'columnPhpNames' => $this->getColumnPhpNames(),
         ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function getColumnPhpNames(): array
+    {
+        $table = $this->getTable();
+        $keyColumns = $this->getParameter(static::PARAMETER_KEY_COLUMNS);
+        $columnNames = array_column($keyColumns, self::PARAMETER_KEY_COLUMN_NAME);
+
+        return array_map(fn (string $columnName) => $table->getColumn($columnName)->getPhpName(), $columnNames);
     }
 
     /**

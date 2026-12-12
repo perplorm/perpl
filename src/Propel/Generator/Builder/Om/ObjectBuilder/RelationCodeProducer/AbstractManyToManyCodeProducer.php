@@ -241,13 +241,21 @@ abstract class AbstractManyToManyCodeProducer extends AbstractRelationCodeProduc
     }
 
     /**
+     * @return string
+     */
+    public function getAttributeScheduledForDeletionName(): string
+    {
+        return $this->names->getAttributeScheduledForDeletionName();
+    }
+
+    /**
      * @param string $script
      *
      * @return void
      */
     public function addScheduledForDeletionAttribute(string &$script): void
     {
-        $attributeName = $this->names->getAttributeScheduledForDeletionName();
+        $attributeName = $this->getAttributeScheduledForDeletionName();
         $targetIdentifierSingular = $this->names->getTargetIdentifier(false);
         [$objectCollectionName] = $this->resolveObjectCollectionClassNameAndType();
 
