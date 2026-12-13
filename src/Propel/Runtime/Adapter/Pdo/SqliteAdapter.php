@@ -12,12 +12,12 @@ use Propel\Runtime\Connection\ConnectionInterface;
 use Propel\Runtime\Connection\ConnectionWrapper;
 use Propel\Runtime\Connection\PdoConnection;
 use RuntimeException;
+use function addcslashes;
 use function class_exists;
 use function get_class;
-use function mb_ereg;
-use function mb_regex_encoding;
 use function method_exists;
 use function phpversion;
+use function preg_match;
 use function sprintf;
 
 /**
@@ -65,9 +65,13 @@ class SqliteAdapter extends PdoAdapter implements SqlAdapterInterface
 
         //add regex support
         $this->createFunction($con, 'regexp', function ($pattern, $value) {
-            mb_regex_encoding('UTF-8');
+            $pattern = addcslashes($pattern, '/');
+            $isMatch = preg_match("/$pattern/u", $value);
+            if ($isMatch === false) {
+                throw new RuntimeException("Regex expression returned false with pattern `$pattern`");
+            }
 
-            return (mb_ereg($pattern, $value) !== false) ? 1 : 0;
+            return $isMatch ? 1 : 0;
         });
     }
 
