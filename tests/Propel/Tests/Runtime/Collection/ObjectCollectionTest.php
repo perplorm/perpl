@@ -384,4 +384,34 @@ class ObjectCollectionTest extends BookstoreTestBase
     {
         Propel::enableInstancePooling(); //Enable it for the other tests
     }
+
+    public function testIndexLifecycle(): void
+    {
+        $collection = new ObjectCollection();
+        // index should be empty
+        $this->assertNull($this->getObjectPropertyValue($collection, 'keyIndex'));
+        $this->assertNull($this->getObjectPropertyValue($collection, 'objectIndex'));
+
+        $book = new Book();
+        $book->setId(1);
+        $collection[] = $book;
+
+        // adding item should not create index
+        $this->assertNull($this->getObjectPropertyValue($collection, 'keyIndex'));
+        $this->assertNull($this->getObjectPropertyValue($collection, 'objectIndex'));
+
+        // calling contains() should work and initialize index 
+        $this->assertTrue($collection->contains($book));
+        $this->assertCount(1, $this->getObjectPropertyValue($collection, 'keyIndex'));
+        $this->assertCount(1, $this->getObjectPropertyValue($collection, 'objectIndex'));
+
+        $book2 = new Book();
+        $book2->setId(2);
+        $collection[] = $book2;
+
+        // once built, new item should be indexed automatically 
+        $this->assertCount(2, $this->getObjectPropertyValue($collection, 'keyIndex'));
+        $this->assertCount(2, $this->getObjectPropertyValue($collection, 'objectIndex'));
+        $this->assertTrue($collection->contains($book2));
+    }
 }

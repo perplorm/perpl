@@ -33,24 +33,15 @@ class ObjectCollection extends Collection
      *
      * @var array<string|int>
      */
-    protected array $keyIndex = [];
+    protected array|null $keyIndex = null;
 
     /**
      * Maps object hash to key in data array.
      * Required for new objects where PK is not yet available.
      *
-     * @var array<int, string|int>
+     * @var array<int, string|int>|null
      */
-    protected array $objectIndex = [];
-
-    /**
-     * @param array<RowFormat> $data
-     */
-    public function __construct(array $data = [])
-    {
-        parent::__construct($data);
-        $this->rebuildIndex();
-    }
+    protected array|null $objectIndex = null;
 
     /**
      * @param array<RowFormat> $input
@@ -61,7 +52,7 @@ class ObjectCollection extends Collection
     public function exchangeArray(array $input): void
     {
         $this->data = $input;
-        $this->rebuildIndex();
+        $this->clearIndex();
     }
 
     /**
@@ -73,7 +64,7 @@ class ObjectCollection extends Collection
     public function setData(array $data): void
     {
         parent::setData($data);
-        $this->rebuildIndex();
+        $this->clearIndex();
     }
 
     /**
@@ -453,6 +444,10 @@ class ObjectCollection extends Collection
     #[\Override]
     public function search($element)
     {
+        if (!$this->hasBuiltIndex()) {
+            $this->rebuildIndex();
+        }
+
         $objectId = spl_object_id($element);
         if (isset($this->objectIndex[$objectId])) {
             return $this->objectIndex[$objectId];
@@ -469,15 +464,47 @@ class ObjectCollection extends Collection
     /**
      * @return void
      */
+    protected function clearIndex(): void
+    {
+        $this->keyIndex = null;
+        $this->objectIndex = null;
+    }
+
+    /**
+     * @return void
+     */
     protected function rebuildIndex(): void
     {
         $this->keyIndex = [];
         $this->objectIndex = [];
         foreach ($this->data as $idx => $object) {
-            $hashCode = $this->getHashCode($object);
-            $this->keyIndex[$hashCode] = $idx;
+            $this->keyIndex[$this->getHashCode($object)] = $idx;
             $this->objectIndex[spl_object_id($object)] = $idx;
         }
+    }
+
+    /**
+     * @return bool
+     */
+    protected function hasBuiltIndex(): bool
+    {
+        return $this->keyIndex !== null && $this->objectIndex !== null;
+    }
+
+    /**
+     * @param mixed $object
+     * @param string|int $offset
+     *
+     * @return void
+     */
+    protected function indexObject($object, string|int $offset): void
+    {
+        if (!$this->hasBuiltIndex()) {
+            return;
+        }
+
+        $this->keyIndex[$this->getHashCode($object)] = $offset;
+        $this->objectIndex[spl_object_id($object)] = $offset;
     }
 
     /**
@@ -491,7 +518,7 @@ class ObjectCollection extends Collection
         if (!isset($this->data[$offset])) {
             return;
         }
-        if (is_object($this->data[$offset])) {
+        if (is_object($this->data[$offset]) && $this->hasBuiltIndex()) {
             $object = $this->data[$offset];
             unset($this->keyIndex[$this->getHashCode($object)]);
             unset($this->objectIndex[spl_object_id($object)]);
@@ -527,12 +554,12 @@ class ObjectCollection extends Collection
         }
 
         $this->data[] = $value;
-        end($this->data);
-        $pos = key($this->data);
 
-        $hashCode = $this->getHashCode($value);
-        $this->keyIndex[$hashCode] = $pos;
-        $this->objectIndex[spl_object_id($value)] = $pos;
+        if ($this->hasBuiltIndex()) {
+            end($this->data);
+            $pos = key($this->data);
+            $this->indexObject($value, $pos);
+        }
     }
 
     /**
@@ -550,21 +577,17 @@ class ObjectCollection extends Collection
             return;
         }
 
-        $hashCode = $this->getHashCode($value);
-
         if ($offset === null) {
-            $this->data[] = $value;
-            end($this->data);
-            $pos = key($this->data);
+            $this->append($value);
 
-            $this->keyIndex[$hashCode] = $pos;
-            $this->objectIndex[spl_object_id($value)] = $pos;
-        } else {
-            $this->offsetUnset($offset);
+            return;
+        }
 
-            $this->keyIndex[$hashCode] = $offset;
-            $this->objectIndex[spl_object_id($value)] = $offset;
-            $this->data[$offset] = $value;
+        $this->offsetUnset($offset);
+        $this->data[$offset] = $value;
+
+        if ($this->hasBuiltIndex()) {
+            $this->indexObject($value, $offset);
         }
     }
 
@@ -576,6 +599,9 @@ class ObjectCollection extends Collection
     {
         if (!is_object($element)) {
             return parent::contains($element);
+        }
+        if (!$this->hasBuiltIndex()) {
+            $this->rebuildIndex();
         }
 
         return isset($this->objectIndex[spl_object_id($element)])
