@@ -23,10 +23,11 @@ objectFilter:
         array $alreadyDumpedObjects = [],
         bool $includeForeignObjects = false
     ): array {
-        if (isset($alreadyDumpedObjects['Delegator'][$this->hashCode()])) {
+        $hashCode = $this->hashCode();
+        if (isset($alreadyDumpedObjects['Delegator'][$hashCode])) {
             return ['*RECURSION*'];
         }
-        $alreadyDumpedObjects['Delegator'][$this->hashCode()] = true;
+        $alreadyDumpedObjects['Delegator'][$hashCode] = true;
         $keys = DelegatorTableMap::getFieldNames($keyType);
         $keys_resolver = \Map\ResolverTableMap::getFieldNames($keyType);
         $result = [

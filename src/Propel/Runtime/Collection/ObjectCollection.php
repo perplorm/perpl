@@ -389,10 +389,9 @@ class ObjectCollection extends Collection
         }
         // query the db for the related objects
         $filterMethod = 'filterBy' . $symRelationMap->getName();
-        /** @var static $relatedObjects */
         $relatedObjects = $query
             ->$filterMethod($this)
-            ->find($con);
+            ->findObjects($con);
 
         if ($relationMap->getType() === RelationMap::ONE_TO_MANY) {
             $this->populateRelationManySide($relatedObjects->data, $symRelationMap->getName(), $this->data, $relationMap, !$criteria);
@@ -454,7 +453,7 @@ class ObjectCollection extends Collection
         }
 
         $hashCode = $this->getHashCode($element);
-        if (isset($this->keyIndex[$hashCode])) {
+        if ($hashCode && isset($this->keyIndex[$hashCode])) {
             return $this->keyIndex[$hashCode];
         }
 
@@ -478,7 +477,10 @@ class ObjectCollection extends Collection
         $this->keyIndex = [];
         $this->objectIndex = [];
         foreach ($this->data as $idx => $object) {
-            $this->keyIndex[$this->getHashCode($object)] = $idx;
+            $hashCode = $this->getHashCode($object);
+            if ($hashCode) {
+                $this->keyIndex[$hashCode] = $idx;
+            }
             $this->objectIndex[spl_object_id($object)] = $idx;
         }
     }
@@ -503,7 +505,10 @@ class ObjectCollection extends Collection
             return;
         }
 
-        $this->keyIndex[$this->getHashCode($object)] = $offset;
+        $hashCode = $this->getHashCode($object);
+        if ($hashCode) {
+            $this->keyIndex[$hashCode] = $offset;
+        }
         $this->objectIndex[spl_object_id($object)] = $offset;
     }
 
@@ -520,7 +525,11 @@ class ObjectCollection extends Collection
         }
         if (is_object($this->data[$offset]) && $this->hasBuiltIndex()) {
             $object = $this->data[$offset];
-            unset($this->keyIndex[$this->getHashCode($object)]);
+
+            $hashCode = $this->getHashCode($object);
+            if ($hashCode) {
+                unset($this->keyIndex[$hashCode]);
+            }
             unset($this->objectIndex[spl_object_id($object)]);
         }
         unset($this->data[$offset]);
@@ -571,14 +580,13 @@ class ObjectCollection extends Collection
     #[\Override]
     public function offsetSet($offset, $value): void
     {
-        if (!is_object($value)) {
-            parent::offsetSet($offset, $value);
+        if ($offset === null) {
+            $this->append($value);
 
             return;
         }
-
-        if ($offset === null) {
-            $this->append($value);
+        if (!is_object($value)) {
+            parent::offsetSet($offset, $value);
 
             return;
         }
@@ -604,21 +612,33 @@ class ObjectCollection extends Collection
             $this->rebuildIndex();
         }
 
-        return isset($this->objectIndex[spl_object_id($element)])
-            || isset($this->keyIndex[$this->getHashCode($element)]);
+        if (isset($this->objectIndex[spl_object_id($element)])) {
+            return true;
+        }
+
+        $hashCode = $this->getHashCode($element);
+
+        return $hashCode && isset($this->keyIndex[$hashCode]);
     }
 
     /**
-     * Returns the result of $object->hashCode() if available or uses spl_object_id($object).
-     *
      * @param mixed $object
      *
-     * @return string|int
+     * @return string|int|null
      */
-    protected function getHashCode($object): string|int
+    protected function getHashCode($object): string|int|null
     {
-        return is_object($object) && method_exists($object, 'hashCode')
-            ? $object->hashCode()
-            : spl_object_id($object);
+        if (!is_object($object)) {
+            return null;
+        }
+
+        if (method_exists($object, 'hashCodePk')) { // regular model, can return null
+            return $object->hashCodePk();
+        }
+        if (method_exists($object, 'hashCode')) {
+            return $object->hashCode();
+        }
+
+        return spl_object_id($object);
     }
 }

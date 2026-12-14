@@ -1,0 +1,25 @@
+
+    /**
+     * Same as {@see static::hashCodePk()}, except it builds an object hash
+     * when PK is not available.
+     *
+     * @return string|int
+     */
+    public function hashCode(): string|int
+    {
+        return $this->hashCodePk() ?? sprintf('%016x%016x', spl_object_id($this), 0);
+    }
+
+    /**
+     * Return a hash-like value of the primary key.
+     *
+     * @return string|int|null
+     */
+    public function hashCodePk(): string|int|null
+    {
+        if ($this->id !== null) {
+            return $this->id;
+        }
+
+        return null;
+    }

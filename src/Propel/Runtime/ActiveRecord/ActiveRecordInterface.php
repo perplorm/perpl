@@ -41,7 +41,14 @@ interface ActiveRecordInterface
      *
      * @return string|int
      */
-    public function hashCode();
+    public function hashCode(): string|int;
+
+    /**
+     * Return a hash-like value of the primary key.
+     *
+     * @return string|int|null
+     */
+    public function hashCodePk(): string|int|null;
 
     /**
      * Clears the current object, sets all attributes to their default values and removes

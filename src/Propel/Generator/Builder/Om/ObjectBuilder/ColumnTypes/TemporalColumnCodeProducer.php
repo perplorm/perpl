@@ -134,16 +134,19 @@ class TemporalColumnCodeProducer extends AbstractDeserializableColumnCodeProduce
      * @see ObjectBuilder::addBuildCriteriaBody()}
      * @see ObjectBuilder::addDoInsertBodyRaw()}
      *
+     * @param bool $applyDatabaseConversion
+     *
      * @return string
      */
     #[\Override()]
-    public function getAccessValueStatement(): string
+    public function getAccessValueStatement(bool $applyDatabaseConversion = true): string
     {
+        // per Propel2 convention, use internal DateTime object value as it might have changed outside model
         $stringAttribute = $this->getAttributeName();
         $objectAttribute = $this->getDeserializedAttributeName();
         $format = $this->getPlatform()->getTemporalFormatter($this->column);
 
-        return "{$objectAttribute}?->format('$format') ?? $stringAttribute"; // repeats old Propel behavior, changes to DateTime object propagate
+        return "({$objectAttribute}?->format('$format') ?? $stringAttribute)";
     }
 
     /**

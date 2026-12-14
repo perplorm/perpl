@@ -25,15 +25,12 @@ use function array_diff;
 use function array_key_exists;
 use function array_keys;
 use function assert;
-use function crc32;
 use function implode;
-use function json_encode;
 use function lcfirst;
 use function spl_object_id;
+use function sprintf;
 use function strpos;
 use function substr;
-use const JSON_THROW_ON_ERROR;
-use const JSON_UNESCAPED_UNICODE;
 
 /**
  * Base class that represents a row from the 'id_table' table.
@@ -718,10 +715,11 @@ abstract class IdTable implements ActiveRecordInterface, MutableActiveRecordInte
         bool $includeLazyLoadColumns = true,
         array $alreadyDumpedObjects = []
     ): array {
-        if (isset($alreadyDumpedObjects['IdTable'][$this->hashCode()])) {
+        $hashCode = $this->hashCode();
+        if (isset($alreadyDumpedObjects['IdTable'][$hashCode])) {
             return ['*RECURSION*'];
         }
-        $alreadyDumpedObjects['IdTable'][$this->hashCode()] = true;
+        $alreadyDumpedObjects['IdTable'][$hashCode] = true;
         $keys = IdTableTableMap::getFieldNames($keyType);
         $result = [
             $keys[0] => $this->getId(),
@@ -869,22 +867,28 @@ abstract class IdTable implements ActiveRecordInterface, MutableActiveRecordInte
     }
 
     /**
-     * If the primary key is not null, return a hash-like value of the
-     * primary key. Otherwise, return a hash-like value of the object.
+     * Same as {@see static::hashCodePk()}, except it builds an object hash
+     * when PK is not available.
      *
-     * @return int
+     * @return string|int
      */
-    public function hashCode()
+    public function hashCode(): string|int
     {
-        $pkIsValid = $this->getId() !== null;
-        if ($pkIsValid) {
-            /** @var non-empty-string $json */
-            $json = json_encode($this->getPrimaryKey(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        return $this->hashCodePk() ?? sprintf('%016x%016x', spl_object_id($this), 0);
+    }
 
-            return crc32($json);
+    /**
+     * Return a hash-like value of the primary key.
+     *
+     * @return string|int|null
+     */
+    public function hashCodePk(): string|int|null
+    {
+        if ($this->id !== null) {
+            return $this->id;
         }
 
-        return spl_object_id($this);
+        return null;
     }
 
     /**
@@ -892,9 +896,9 @@ abstract class IdTable implements ActiveRecordInterface, MutableActiveRecordInte
      *
      * @return int|null
      */
-    public function getPrimaryKey()
+    public function getPrimaryKey(): int|null
     {
-        return $this->getId();
+        return $this->id;
     }
 
     /**

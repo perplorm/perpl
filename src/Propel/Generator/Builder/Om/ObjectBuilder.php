@@ -36,6 +36,7 @@ use Propel\Runtime\Parser\AbstractParser;
 use Propel\Runtime\Perpl;
 use function addcslashes;
 use function addslashes;
+use function array_all;
 use function array_any;
 use function array_filter;
 use function array_find;
@@ -46,6 +47,7 @@ use function count;
 use function implode;
 use function in_array;
 use function lcfirst;
+use function reset;
 use function sprintf;
 use function strpos;
 use function strrpos;
@@ -1180,10 +1182,11 @@ abstract class {$this->getUnqualifiedClassName()}$parentClass implements $interf
         bool \$includeLazyLoadColumns = true,
         array \$alreadyDumpedObjects = []{$fkParam}
     ): array {
-        if (isset(\$alreadyDumpedObjects['$objectClassName'][\$this->hashCode()])) {
+        \$hashCode = \$this->hashCode();
+        if (isset(\$alreadyDumpedObjects['$objectClassName'][\$hashCode])) {
             return ['*RECURSION*'];
         }
-        \$alreadyDumpedObjects['$objectClassName'][\$this->hashCode()] = true;
+        \$alreadyDumpedObjects['$objectClassName'][\$hashCode] = true;
         \$keys = $tableMapClassName::getFieldNames(\$keyType);
         \$result = [";
 
@@ -1715,11 +1718,10 @@ $indent};";
     protected function addHashCode(string &$script): void
     {
         $this->declareClass('\RuntimeException');
-        $this->declareGlobalFunction('spl_object_id');
+        $this->declareGlobalFunction('spl_object_id', 'sprintf');
+
         $primaryKeyFKNames = [];
-        $foreignKeyPKCount = 0;
         foreach ($this->getTable()->getForeignKeys() as $foreignKey) {
-            $foreignKeyPKCount += count($foreignKey->getLocalPrimaryKeys());
             if ($foreignKey->getLocalPrimaryKeys()) {
                 $primaryKeyFKNames[] = 'a' . $this->getFKPhpNameAffix($foreignKey);
             }
@@ -1727,35 +1729,79 @@ $indent};";
 
         $script .= "
     /**
-     * If the primary key is not null, return a hash-like value of the
-     * primary key. Otherwise, return a hash-like value of the object.
+     * Same as {@see static::hashCodePk()}, except it builds an object hash
+     * when PK is not available.
      *
-     * @return int
+     * @return string|int
      */
-    public function hashCode()
+    public function hashCode(): string|int
+    {
+        return \$this->hashCodePk() ?? sprintf('%016x%016x', spl_object_id(\$this), 0);
+    }
+
+    /**
+     * Return a hash-like value of the primary key.
+     *
+     * @return string|int|null
+     */
+    public function hashCodePk(): string|int|null
     {";
         // use PK if available
-        if ($this->getTable()->hasPrimaryKey()) {
-            $this->declareGlobalFunction('crc32', 'json_encode');
-            $this->declareGlobalConstant('JSON_UNESCAPED_UNICODE', 'JSON_THROW_ON_ERROR');
-            $primaryKeys = $this->getTable()->getPrimaryKey();
-            $checks = array_map(fn ($pk) => "\$this->get{$pk->getPhpName()}() !== null", $primaryKeys);
-            $offset = '                     ';
-            $checkExpression = implode(" &&\n$offset", $checks);
-            $script .= "
-        \$pkIsValid = $checkExpression;
-        if (\$pkIsValid) {
-            /** @var non-empty-string \$json */
-            \$json = json_encode(\$this->getPrimaryKey(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $pkColumnCodeProducers = array_filter($this->columnCodeProducers, fn (ColumnCodeProducer $p) => $p->getColumn()->isPrimaryKey());
+        if ($pkColumnCodeProducers) {
+            $accessors = array_map(fn (ColumnCodeProducer $p) => $p->getAccessValueStatement(false), $pkColumnCodeProducers);
 
-            return crc32(\$json);
+            // ints and short strings can be used directly
+            $isShortPrintable = count($pkColumnCodeProducers) === 1 && array_all($pkColumnCodeProducers, fn (ColumnCodeProducer $p) => match ($p->getColumn()->getPhpType()) {
+                    'int' => true,
+                    'string' => match ($p->getColumn()->getColumnType()) {
+                        ColumnType::CHAR,
+                        ColumnType::VARCHAR => $p->getColumn()->getTypeMapping()->getSize() <= 64,
+                        ColumnType::DATE,
+                        ColumnType::DATETIME,
+                        ColumnType::DECIMAL,
+                        ColumnType::ENUM_NATIVE,
+                        ColumnType::TIME,
+                        ColumnType::TIMESTAMP,
+                        ColumnType::UUID,
+                        ColumnType::UUID_BINARY,
+                            => true,
+                        default => false
+                    },
+                    default => false
+            });
+
+            if ($isShortPrintable) {
+                $valueField = reset($accessors);
+
+                $script .= "
+        if ($valueField !== null) {
+            return $valueField;
         }\n";
+            } else {
+                $this->declareGlobalFunction('json_encode', 'hash', 'strlen');
+                $this->declareGlobalConstant('JSON_UNESCAPED_UNICODE', 'JSON_THROW_ON_ERROR');
+
+                $checks = array_map(fn (string $accessor) => "$accessor !== null", $accessors);
+                $offset = '                     ';
+                $checkExpression = implode(" &&\n$offset", $checks);
+
+                $script .= "
+        \$pkIsValid = $checkExpression;
+        
+        if (\$pkIsValid) {
+            \$data = json_encode(\$this->getPrimaryKey(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+            return strlen(\$data) <= 64 ? \$data : hash('md4', \$data);
+        }\n";
+            }
         }
 
         // use foreign object hashes if available
-        if ($foreignKeyPKCount > 0) {
-            $this->declareGlobalFunction('crc32', 'json_encode');
+        if ($primaryKeyFKNames) {
+            $this->declareGlobalFunction('json_encode', 'hash', 'strlen');
             $this->declareGlobalConstant('JSON_UNESCAPED_UNICODE', 'JSON_THROW_ON_ERROR');
+
             $fkNamesString = "['" . implode("', '", $primaryKeyFKNames) . "']";
             $script .= "
         \$fkFieldNames = $fkNamesString;
@@ -1768,18 +1814,17 @@ $indent};";
 
                 break;
             }
-            \$primaryKeyFKs[] = spl_object_id(\$fkObject);
+            \$primaryKeyFKs[] = 'oid_' . spl_object_id(\$fkObject);
         }
 
         if (\$foreignPksAreValid) {
-            /** @var non-empty-string \$json */
-            \$json = json_encode(\$primaryKeyFKs, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            \$data = json_encode(\$primaryKeyFKs, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
-            return crc32(\$json);
+            return strlen(\$data) <= 64 ? \$data : hash('md4', \$data);
         }\n";
         }
         $script .= "
-        return spl_object_id(\$this);
+        return null;
     }\n";
     }
 
@@ -1792,71 +1837,44 @@ $indent};";
      */
     protected function addGetPrimaryKey(string &$script): void
     {
-        $pkeys = $this->getTable()->getPrimaryKey();
-        if (count($pkeys) == 1) {
-            $this->addGetPrimaryKeySinglePK($script);
-        } elseif (count($pkeys) > 1) {
-            $this->addGetPrimaryKeyMultiPK($script);
-        } else {
-            // no primary key -- this is deprecated, since we don't *need* this method anymore
+        $pkColumnCodeProducers = array_filter($this->columnCodeProducers, fn (ColumnCodeProducer $p) => $p->getColumn()->isPrimaryKey());
+        if (!$pkColumnCodeProducers) {
             $this->addGetPrimaryKeyNoPK($script);
+
+            return;
         }
-    }
 
-    /**
-     * Adds the getPrimaryKey() method for tables that contain a single-column primary key.
-     *
-     * @param string $script The script will be modified in this method.
-     *
-     * @return void
-     */
-    protected function addGetPrimaryKeySinglePK(string &$script): void
-    {
-        $table = $this->getTable();
-        $pkeys = $table->getPrimaryKey();
-        $type = $table->getPrimaryKeyDocType(true);
-        $name = $pkeys[0]->getPhpName();
+        $accessors = array_map(fn (ColumnCodeProducer $p) => $p->getAccessValueStatement(false), $pkColumnCodeProducers);
+        $docType = $this->getTable()->getPrimaryKeyDocType(true);
 
-        $script .= "
+        if (count($accessors) === 1) {
+            $accessor = reset($accessors);
+            $script .= "
     /**
      * Returns the primary key for this object (row).
      *
-     * @return $type
+     * @return $docType
      */
-    public function getPrimaryKey()
+    public function getPrimaryKey(): $docType
     {
-        return \$this->get{$name}();
+        return {$accessor};
     }\n";
-    }
-
-    /**
-     * Adds the setPrimaryKey() method for tables that contain a multi-column primary key.
-     *
-     * @param string $script The script will be modified in this method.
-     *
-     * @return void
-     */
-    protected function addGetPrimaryKeyMultiPK(string &$script): void
-    {
-        $pkType = $this->getTable()->getPrimaryKeyDocType(true);
-
-        $keyColumns = $this->getTable()->getPrimaryKey();
-        $names = array_values(array_map(fn ($column) => $column->getPhpName(), $keyColumns));
-        $setters = array_map(fn ($name) => "\$this->get{$name}(),", $names);
-        $settersBlock = implode("\n            ", $setters);
-        $script .= "
+        } else {
+            $accessorsBlock = implode(",\n            ", $accessors);
+            $script .= "
     /**
      * Returns the composite primary key for this object.
      * The array elements will be in same order as specified in XML.
      *
-     * @return $pkType
+     * @return $docType
      */
     public function getPrimaryKey(): array
     {
         return [
-            $settersBlock
+            $accessorsBlock,
         ];
     }\n";
+        }
     }
 
     /**

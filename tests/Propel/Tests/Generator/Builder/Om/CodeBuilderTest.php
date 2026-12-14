@@ -33,6 +33,8 @@ class CodeBuilderTest extends CompareGeneratedCodeTestCase
         $targetDir =  __DIR__ . '/expected_builder_code';
         $fixturesDir = __DIR__ . '/../../../../../Fixtures';
         $aggregateSchema = "$fixturesDir/bookstore/behavior-aggregate-schema.xml";
+        $instancePoolSchema = "$fixturesDir/instance-pool/instance-pool-test.schema.xml";
+
         $buildCommand = fn ($functionName) => function(AbstractOMBuilder $builder) use ($functionName){
             $script = '';
             static::callMethod($builder, $functionName, [&$script]);
@@ -55,6 +57,9 @@ class CodeBuilderTest extends CompareGeneratedCodeTestCase
             [['genspec_table', BuilderType::TableMap], "$targetDir/genspec_tablemap_reference.txt"],
 
             [['aggregate_post', BuilderType::ObjectBase, null, $aggregateSchema, $buildCommand('addDoSave')], "$targetDir/model_post_dosave_reference.txt"],
+
+            [['uuid_binary_pk_table', BuilderType::ObjectBase, null, $instancePoolSchema, $buildCommand('addHashCode')], "$targetDir/model_hashPk_primitive_reference.txt"],
+            [['composite_pk_table', BuilderType::ObjectBase, null, $instancePoolSchema, $buildCommand('addHashCode')], "$targetDir/model_hashPk_array_reference.txt"],
         ];
     }
 

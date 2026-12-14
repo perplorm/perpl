@@ -155,13 +155,15 @@ class ColumnCodeProducer extends AbstractSubsectionCodeProducer
      * @see ObjectBuilder::addBuildCriteriaBody()}
      * @see ObjectBuilder::addDoInsertBodyRaw()}
      *
+     * @param bool $applyDatabaseConversion Convert PHP value into database representation (where applicable).
+     *
      * @return string
      */
-    public function getAccessValueStatement(): string
+    public function getAccessValueStatement(bool $applyDatabaseConversion = true): string
     {
         $attribute = $this->getAttributeName();
 
-        if ($this->column->isUuidBinaryType()) {
+        if ($this->column->isUuidBinaryType() && $applyDatabaseConversion) {
             $uuidSwapFlag = $this->builder->getUuidSwapFlagLiteral();
 
             return "UuidConverter::uuidToBin($attribute, $uuidSwapFlag)";
