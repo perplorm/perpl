@@ -79,35 +79,6 @@ class MysqlUuidMigrationBuilder
     }
 
     /**
-     * Get foreign keys in both given columns.
-     *
-     * @param \Propel\Generator\Model\Column $fromColumn
-     * @param \Propel\Generator\Model\Column $toColumn
-     *
-     * @return array
-     */
-    protected function getSharedFks(Column $fromColumn, Column $toColumn): array
-    {
-        $sharedKeys = [];
-
-        foreach (['getReferrers', 'getForeignKeys'] as $getFk) {
-            $oldFks = $fromColumn->$getFk();
-            $newFks = $toColumn->$getFk();
-
-            foreach ($oldFks as $oldFk) {
-                foreach ($newFks as $newFk) {
-                    if ($oldFk->equals($newFk)) {
-                        continue;
-                    }
-                    $sharedKeys[] = $oldFk;
-                }
-            }
-        }
-
-        return $sharedKeys;
-    }
-
-    /**
      * Get indexes in both given columns.
      *
      * @param \Propel\Generator\Model\Column $fromColumn

@@ -217,7 +217,8 @@ class OracleSchemaParser extends AbstractSchemaParser
 
         $columnNamesIndexedByIndexName = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $columnNamesIndexedByIndexName[$row['INDEX_NAME']][] = $row['COLUMN_NAME'];
+            $indexName = (string)$row['INDEX_NAME'];
+            $columnNamesIndexedByIndexName[$indexName][] = $row['COLUMN_NAME'];
         }
 
         return $columnNamesIndexedByIndexName;

@@ -12,6 +12,7 @@ use function array_diff;
 use function array_filter;
 use function array_map;
 use function array_search;
+use function assert;
 use function count;
 use function implode;
 use function in_array;
@@ -613,7 +614,8 @@ class ForeignKey extends MappingModel
     public function addReference($ref1, $ref2 = null): void
     {
         if (is_array($ref1)) {
-            $this->localColumnNames[] = $ref1['local'] ?? null;
+            assert(!empty($ref1['local']));
+            $this->localColumnNames[] = (string)$ref1['local'];
             $this->foreignColumns[] = $ref1['foreign'] ?? null;
             $this->localValues[] = $ref1['value'] ?? null;
 

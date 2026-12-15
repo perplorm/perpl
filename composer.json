@@ -43,7 +43,7 @@
         "phpstan/phpstan": "^2.0",
         "phpunit/phpunit": "^10.0",
         "spryker/code-sniffer": "^0.17.2",
-        "psalm/phar": "^6",
+        "psalm/phar": "^7.0",
         "mikey179/vfsstream": "^1.6",
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/extension-installer": "^1.4"

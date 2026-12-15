@@ -63,7 +63,9 @@ class MigrationMigrateCommand extends AbstractMigrationCommand
         $customConnectionData = $input->getOption('connection');
         $this->setUpMigrationManagerAccess($customConnectionData);
 
-        $version = $input->getOption(static::COMMAND_OPTION_MIGRATE_TO_VERSION);
+        $version = $input->hasOption(static::COMMAND_OPTION_MIGRATE_TO_VERSION)
+            ? (int)$input->getOption(static::COMMAND_OPTION_MIGRATE_TO_VERSION)
+            : null;
         if ($version && $manager->isDatabaseVersionApplied($version)) {
             return $this->executeRollbackToVersion($input, $output, $manager, $version);
         }

@@ -177,7 +177,7 @@ class OnDemandCollection extends Collection
      *
      * @return string
      */
-    #[\Override, \ReturnTypeWillChange]
+    #[\Override]
     public function serialize(): string
     {
         throw new PropelException('The On Demand Collection cannot be serialized');
@@ -190,7 +190,7 @@ class OnDemandCollection extends Collection
      *
      * @return void
      */
-    #[\Override, \ReturnTypeWillChange]
+    #[\Override]
     public function unserialize($data): void
     {
         throw new PropelException('The On Demand Collection cannot be serialized');
