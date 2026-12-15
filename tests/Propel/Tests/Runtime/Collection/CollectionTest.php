@@ -10,6 +10,7 @@ namespace Propel\Tests\Runtime\Collection;
 
 use Propel\Runtime\Collection\Collection;
 use Propel\Runtime\Exception\BadMethodCallException;
+use Propel\Runtime\Formatter\ObjectFormatter;
 use Propel\Runtime\Propel;
 use Propel\Tests\Bookstore\Book;
 use Propel\Tests\Bookstore\Map\BookTableMap;
@@ -272,10 +273,12 @@ class CollectionTest extends BookstoreTestBase
         $data = ['bar1', 'bar2', 'bar3'];
         $col = new Collection($data);
         $col->setModel('Foo');
+        $col->setFormatter(new ObjectFormatter());
         $serializedCol = serialize($col);
 
         $col2 = unserialize($serializedCol);
         $this->assertEquals($col, $col2, 'Collection is serializable');
+        $this->assertInstanceOf(ObjectFormatter::class, $col2->getFormatter());
     }
 
     /**

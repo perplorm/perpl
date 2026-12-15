@@ -7,6 +7,7 @@ namespace Propel\Runtime\Formatter;
 use Propel\Runtime\ActiveRecord\ActiveRecordInterface;
 use Propel\Runtime\DataFetcher\DataFetcherInterface;
 use Propel\Runtime\Exception\PropelException;
+use RuntimeException;
 
 /**
  * statement formatter for Propel query
@@ -21,6 +22,8 @@ class StatementFormatter extends AbstractFormatter
     /**
      * @param \Propel\Runtime\DataFetcher\DataFetcherInterface|null $dataFetcher
      *
+     * @throws \RuntimeException
+     *
      * @return \Propel\Runtime\DataFetcher\DataFetcherInterface
      */
     #[\Override]
@@ -30,6 +33,9 @@ class StatementFormatter extends AbstractFormatter
             $this->setDataFetcher($dataFetcher);
         } else {
             $dataFetcher = $this->getDataFetcher();
+            if (!$dataFetcher) {
+                throw new RuntimeException('No data fetcher set');
+            }
         }
 
         return $dataFetcher;
