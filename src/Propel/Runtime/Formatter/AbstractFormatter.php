@@ -24,47 +24,39 @@ use function array_keys;
  */
 abstract class AbstractFormatter
 {
-    /**
-     * @var string|null
-     */
-    protected $dbName;
+    protected string|null $dbName = null;
 
     /**
-     * @psalm-var class-string<RowFormat>|null
-     *
-     * @var string|null
+     * @var class-string<RowFormat>|null
      */
-    protected $class;
+    protected string|null $class = null;
 
     /**
-     * @var \Propel\Runtime\Map\TableMap|null
+     * @var class-string<\Propel\Runtime\Map\TableMap>|null
      */
-    protected $tableMap;
+    protected TableMap|string|null $tableMap = null;
 
     /**
      * @var array<\Propel\Runtime\ActiveQuery\RelationPopulator>
      */
-    protected $relatedModelsToPopulate = [];
+    protected array $relatedModelsToPopulate = [];
 
     /**
      * @var array<string, string>
      */
-    protected $columnNames = [];
+    protected array $columnNames = [];
 
-    /**
-     * @var bool
-     */
-    protected $hasLimit = false;
+    protected bool $hasLimit = false;
 
     /**
      * @var array<\Propel\Runtime\ActiveRecord\ActiveRecordInterface>
      */
-    protected $currentObjects = [];
+    protected array $currentObjects = [];
 
     /**
-     * @var \Propel\Runtime\DataFetcher\DataFetcherInterface
+     * @var \Propel\Runtime\DataFetcher\DataFetcherInterface|null
      */
-    protected $dataFetcher;
+    protected DataFetcherInterface|null $dataFetcher = null;
 
     /**
      * @param \Propel\Runtime\ActiveQuery\BaseModelCriteria|null $criteria
@@ -78,8 +70,6 @@ abstract class AbstractFormatter
     }
 
     /**
-     * Sets a DataFetcherInterface object.
-     *
      * @param \Propel\Runtime\DataFetcher\DataFetcherInterface $dataFetcher
      *
      * @return void
@@ -90,11 +80,9 @@ abstract class AbstractFormatter
     }
 
     /**
-     * Returns the current DataFetcherInterface object.
-     *
-     * @return \Propel\Runtime\DataFetcher\DataFetcherInterface
+     * @return \Propel\Runtime\DataFetcher\DataFetcherInterface|null
      */
-    public function getDataFetcher(): DataFetcherInterface
+    public function getDataFetcher(): DataFetcherInterface|null
     {
         return $this->dataFetcher;
     }

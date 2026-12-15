@@ -16,6 +16,7 @@ use Propel\Runtime\Propel;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use RuntimeException;
 
 /**
  * Test class for StatementFormatter.
@@ -151,5 +152,13 @@ class StatementFormatterTest extends BookstoreEmptyTestBase
         $book = $formatter->formatOne($stmt);
 
         $this->assertNull($book, 'StatementFormatter::formatOne() returns null when no result');
+    }
+
+    public function testNoDataFetcherException()
+    {
+        $formatter = new StatementFormatter();
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('No data fetcher set');
+        $formatter->formatOne();
     }
 }

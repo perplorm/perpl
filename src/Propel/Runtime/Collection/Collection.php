@@ -73,9 +73,9 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
     protected string|null $fullyQualifiedModel = null;
 
     /**
-     * @var \Propel\Runtime\Formatter\AbstractFormatter<RowFormat, static>
+     * @var \Propel\Runtime\Formatter\AbstractFormatter<RowFormat, static>|null
      */
-    protected $formatter;
+    protected AbstractFormatter|null $formatter = null;
 
     /**
      * @var array<RowFormat>
@@ -467,6 +467,7 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
             'data' => $this->data,
             'model' => $this->model,
             'fullyQualifiedModel' => $this->fullyQualifiedModel,
+            'formatter' => $this->formatter,
         ];
 
         return serialize($repr);
@@ -484,6 +485,7 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
         $this->exchangeArray($repr['data']);
         $this->model = $repr['model'];
         $this->fullyQualifiedModel = $repr['fullyQualifiedModel'];
+        $this->formatter = $repr['formatter'];
     }
 
     // Propel collection methods
@@ -556,9 +558,9 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
     }
 
     /**
-     * @return \Propel\Runtime\Formatter\AbstractFormatter<RowFormat, static>
+     * @return \Propel\Runtime\Formatter\AbstractFormatter<RowFormat, static>|null
      */
-    public function getFormatter(): AbstractFormatter
+    public function getFormatter(): AbstractFormatter|null
     {
         return $this->formatter;
     }
@@ -700,6 +702,10 @@ class Collection implements ArrayAccess, IteratorAggregate, Countable, Serializa
             if (is_object($obj)) {
                 $this[$key] = clone $obj;
             }
+        }
+
+        if ($this->formatter !== null) {
+            $this->formatter = clone $this->formatter;
         }
     }
 
