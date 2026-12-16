@@ -8,7 +8,7 @@ Perpl is a fork of the unmaintained [Propel2](https://github.com/propelorm/Prope
 [![Psalm](https://img.shields.io/badge/Psalm-level%205-darkgreen.svg?style=flat)](https://psalm.dev/docs/running_psalm/error_levels/)
 [![Minimum PHP Version](http://img.shields.io/badge/php-%3E%3D%208.1-8892BF.svg)](https://php.net/)
 [![License](https://poser.pugx.org/propel/propel/license.svg)](https://packagist.org/packages/perplorm/perpl)
-
+[![Maximum PHP Version](https://img.shields.io/badge/PHP%208.6%20Ready-8A2BE2.svg)](https://php.net/)
 
 # Installation
 
@@ -49,9 +49,9 @@ $ composer dump-autoload
 
 Motivation for Perpl was to make features available around code-style, typing, performance and usability.
 
-## Ready for PHP 8.5 and Symfony 8
+## Ready for PHP 8.6 and Symfony 8
 
-Code is tested to run in PHP 8.5 and with Symfony 8 without deprecation notices or warnings.
+Code is tested to run in PHP 8.6 and with Symfony 8 without deprecation notices or warnings.
 
 ## Type-preserving queries
 
