@@ -38,10 +38,11 @@ public function toOutputGroup(
     array $alreadyDumpedObjects = []
 ): array
 {
-    if (isset($alreadyDumpedObjects['<?= $objectClassName ?>'][$this->hashCode()])) {
+    $objectHash = $this->hashCode();
+    if (isset($alreadyDumpedObjects['<?= $objectClassName ?>'][$objectHash])) {
         return ['*RECURSION*'];
     }
-    $alreadyDumpedObjects['<?= $objectClassName ?>'][$this->hashCode()] = true;
+    $alreadyDumpedObjects['<?= $objectClassName ?>'][$objectHash] = true;
     $keys = <?= $tableMapClassName ?>::getFieldNames($keyType);
     $outputGroupName = is_string($outputGroup) ? $outputGroup : $outputGroup[get_class($this)] ?? $outputGroup['default'] ?? '';
     [

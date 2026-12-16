@@ -11,6 +11,7 @@ namespace Propel\Tests\Generator\Builder\Om;
 use DateTime;
 use Exception;
 use MyNameSpace\TestKeyTypeTable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Propel\Generator\Config\QuickGeneratorConfig;
 use Propel\Tests\Bookstore\BookClubList;
 use Propel\Generator\Util\QuickBuilder;
@@ -64,6 +65,7 @@ use Propel\Tests\Helpers\Bookstore\Behavior\TestAuthor;
 use Propel\Tests\Helpers\Bookstore\Behavior\TestAuthorDeleteFalse;
 use Propel\Tests\Helpers\Bookstore\Behavior\TestAuthorSaveFalse;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use Propel\Tests\Helpers\ColorsBackedEnum;
 use ReflectionMethod;
 
 /**
@@ -1825,5 +1827,47 @@ EOF;
         $author2->save();
 
         $this->assertNotEquals($author1->hashCode(), $author2->hashCode());
+    }
+
+    /**
+     * @return array<array{ColorsBackedEnum|null, string|null, string|null, string|null}>
+     */
+    public static function ConditionHashCodeDataProvider(): array
+    {
+        $uuid = 'bdec05da-0c42-43f7-a12e-87043d69198';
+
+        return [
+            [ColorsBackedEnum::Blue, $uuid, 'le string', '["blue","bdec05da-0c42-43f7-a12e-87043d69198","le string"]'],
+            [ColorsBackedEnum::Blue, $uuid, 'le too long string triggers hash', '1c967afaa7fa7ed162a2f005311c0d24'],
+            [ColorsBackedEnum::Blue, $uuid, 'le too long string triggers hash0', '3498dc5616d32deed844f432a50df18a'],
+            [null, $uuid, 'le whatever', null],
+        ];
+    }
+
+    #[DataProvider('ConditionHashCodeDataProvider')]
+    public function testConditionalHashCode(ColorsBackedEnum|null $colorValue, string|null $uuidValue, string|null $stringValue, string|null $expectedHash)
+    {
+        if (!class_exists('\LeHashConditionalHashCodeTest\CombinedPkTable')) {
+            $enumClass = ColorsBackedEnum::class;
+
+            $schema = <<<XML
+<database namespace="\LeHashConditionalHashCodeTest">
+    <table name="combined_pk_table">
+        <column name="color" type="VARCHAR" size="16" phpType="$enumClass" primaryKey="true"/>
+        <column name="uuid" type="UUID_BINARY" primaryKey="true"/>
+        <column name="string" type="VARCHAR" size="64" primaryKey="true"/>
+    </table>
+</database>
+XML;
+            QuickBuilder::buildClasses($schema);
+        }
+
+        $model = new \LeHashConditionalHashCodeTest\CombinedPkTable();
+        $model->setColor($colorValue);
+        $model->setUuid($uuidValue);
+        $model->setString($stringValue);
+        $hash = $model->hashCodePk();
+
+        $this->assertSame($expectedHash, $hash);
     }
 }

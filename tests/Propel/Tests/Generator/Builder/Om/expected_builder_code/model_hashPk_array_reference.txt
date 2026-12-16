@@ -1,0 +1,31 @@
+
+    /**
+     * Same as {@see static::hashCodePk()}, except it builds an object hash
+     * when PK is not available.
+     *
+     * @return string|int
+     */
+    public function hashCode(): string|int
+    {
+        return $this->hashCodePk() ?? sprintf('%016x%016x', spl_object_id($this), 0);
+    }
+
+    /**
+     * Return a hash-like value of the primary key.
+     *
+     * @return string|int|null
+     */
+    public function hashCodePk(): string|int|null
+    {
+        $pkIsValid = $this->uuid_pk !== null &&
+                     $this->bool_pk !== null &&
+                     $this->varchar_pk !== null;
+        
+        if ($pkIsValid) {
+            $data = json_encode($this->getPrimaryKey(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+            return strlen($data) <= 64 ? $data : hash('md4', $data);
+        }
+
+        return null;
+    }
