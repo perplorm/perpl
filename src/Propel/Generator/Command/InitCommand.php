@@ -84,14 +84,14 @@ class InitCommand extends AbstractCommand
         $consoleHelper->writeBlock('Summary');
 
         $consoleHelper->writeSummary([
-            'Database management system' => $options['dbVendor'],
-            'Charset' => $options['charset'],
-            'Project root' => $projectPathVariables['projectRootPath'],
+            'Database management system' => (string)$options['dbVendor'],
+            'Charset' => (string)$options['charset'],
+            'Project root' => (string)$projectPathVariables['projectRootPath'],
             'Perpl directory (__DIR__)' => $projectPathVariables['projectRootPath'] . '/' . $options['perplDir'],
             'Config file' => '__DIR__/perpl.' . $options['format'],
-            'Schema file directory' => $options['schemaDir'],
-            'Model file base directory' => $options['phpDir'],
-            'PHP namespace of generated php models' => $options['namespace'],
+            'Schema file directory' => (string)$options['schemaDir'],
+            'Model file base directory' => (string)$options['phpDir'],
+            'PHP namespace of generated php models' => (string)$options['namespace'],
         ]);
 
         $consoleHelper->writeln('');

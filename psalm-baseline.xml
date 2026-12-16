@@ -35,6 +35,9 @@
       <code><![CDATA[arrayNode]]></code>
       <code><![CDATA[booleanNode]]></code>
       <code><![CDATA[end]]></code>
+      <code><![CDATA[end]]></code>
+      <code><![CDATA[end]]></code>
+      <code><![CDATA[end]]></code>
       <code><![CDATA[scalarNode]]></code>
       <code><![CDATA[scalarNode]]></code>
       <code><![CDATA[scalarNode]]></code>
@@ -62,9 +65,19 @@
     <InvalidNullableReturnType>
       <code><![CDATA[string]]></code>
     </InvalidNullableReturnType>
+    <MissingOverrideAttribute>
+      <code><![CDATA[DEFAULT_SYNCED_TABLE_SUFFIX]]></code>
+      <code><![CDATA[PARAMETER_KEY_SYNCED_PHPNAME]]></code>
+      <code><![CDATA[PARAMETER_KEY_SYNCED_TABLE]]></code>
+    </MissingOverrideAttribute>
     <NullableReturnStatement>
       <code><![CDATA[$this->getParameter('archive_class')]]></code>
     </NullableReturnStatement>
+  </file>
+  <file src="src/Propel/Generator/Behavior/ConcreteInheritance/ConcreteInheritanceBehavior.php">
+    <NoValue>
+      <code><![CDATA[$builder]]></code>
+    </NoValue>
   </file>
   <file src="src/Propel/Generator/Behavior/OutputGroup/OgObjectModifier.php">
     <InvalidNullableReturnType>
@@ -90,6 +103,34 @@
       <code><![CDATA[$table->getColumn($columnName)]]></code>
     </NullableReturnStatement>
   </file>
+  <file src="src/Propel/Generator/Behavior/Util/InsertCodeBehavior.php">
+    <InvalidReturnStatement>
+      <code><![CDATA[is_callable($code) ? $code($objectBuilder) : $code]]></code>
+    </InvalidReturnStatement>
+  </file>
+  <file src="src/Propel/Generator/Behavior/Versionable/VersionableBehavior.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[DEFAULT_SYNCED_TABLE_SUFFIX]]></code>
+      <code><![CDATA[PARAMETER_KEY_SYNCED_PHPNAME]]></code>
+      <code><![CDATA[PARAMETER_KEY_SYNCED_TABLE]]></code>
+      <code><![CDATA[PARAMETER_KEY_SYNC_INDEXES]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/ExtensionObjectBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/ExtensionQueryBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/ExtensionQueryInheritanceBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
   <file src="src/Propel/Generator/Builder/Om/InstancePoolCodeProducer/InstancePoolCodeProducer.php">
     <ParadoxicalCondition>
       <code><![CDATA[$col->isLobType(),
@@ -102,6 +143,66 @@
     <UnsupportedPropertyReferenceUsage>
       <code><![CDATA[$items = &$this->currParameterListCollector['value']]]></code>
     </UnsupportedPropertyReferenceUsage>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/InterfaceBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/MultiExtendObjectBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/ObjectBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/ObjectBuilder/ColumnTypes/SetBinaryColumnCodeProducer.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[DESERIALIZED_ATTRIBUTE_AFFIX]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/ObjectBuilder/ColumnTypes/SetNativeColumnCodeProducer.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[DESERIALIZED_ATTRIBUTE_AFFIX]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/ObjectBuilder/ColumnTypes/TemporalColumnCodeProducer.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[DESERIALIZED_ATTRIBUTE_AFFIX]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/ObjectBuilder/RelationCodeProducer/TernaryRelationCodeProducer.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[ATTRIBUTE_PREFIX]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/ObjectCollectionBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/QueryBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/QueryInheritanceBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Builder/Om/TableMapBuilder.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[BUILDER_TYPE]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Generator/Command/ConfigConvertCommand.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[DEFAULT_CONFIG_DIRECTORY]]></code>
+    </MissingOverrideAttribute>
   </file>
   <file src="src/Propel/Generator/Config/ArrayToPhpConverter.php">
     <InvalidNullableReturnType>
@@ -157,6 +258,11 @@
       <code><![CDATA[preg_replace('/^(.+)/m', $tab . '$1', $script)]]></code>
     </NullableReturnStatement>
   </file>
+  <file src="src/Propel/Generator/Platform/MysqlPlatform.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[$hasNativeEnumType]]></code>
+    </MissingOverrideAttribute>
+  </file>
   <file src="src/Propel/Generator/Platform/OraclePlatform.php">
     <InvalidNullableReturnType>
       <code><![CDATA[string]]></code>
@@ -169,6 +275,9 @@
     <InvalidNullableReturnType>
       <code><![CDATA[string]]></code>
     </InvalidNullableReturnType>
+    <MissingOverrideAttribute>
+      <code><![CDATA[PK_DEFAULT_SUFFIX]]></code>
+    </MissingOverrideAttribute>
     <NullableReturnStatement>
       <code><![CDATA[$result]]></code>
       <code><![CDATA[preg_replace('/^/m', $tab, $script)]]></code>
@@ -198,6 +307,9 @@
     </NullableReturnStatement>
   </file>
   <file src="src/Propel/Runtime/ActiveQuery/DeprecatedCriteriaMethods.php">
+    <InvalidReturnStatement>
+      <code><![CDATA[$this->criteria]]></code>
+    </InvalidReturnStatement>
     <LessSpecificImplementedReturnType>
       <code><![CDATA[\Propel\Runtime\ActiveQuery\Criteria]]></code>
     </LessSpecificImplementedReturnType>
@@ -212,6 +324,11 @@
       <code><![CDATA[addSelectColumns]]></code>
     </UndefinedMethod>
   </file>
+  <file src="src/Propel/Runtime/ActiveQuery/QueryExecutor/SelectQueryExecutor.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[NEEDS_WRITE_CONNECTION]]></code>
+    </MissingOverrideAttribute>
+  </file>
   <file src="src/Propel/Runtime/ActiveQuery/SqlBuilder/SelectQuerySqlBuilder.php">
     <ConflictingReferenceConstraint>
       <code><![CDATA[else {]]></code>
@@ -224,12 +341,20 @@
       <code><![CDATA[$selColArr[$selColCount - 1]]]></code>
     </InvalidArrayOffset>
   </file>
+  <file src="src/Propel/Runtime/Adapter/MSSQL/MssqlDebugPDO.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[$useDebugModeOnInstance]]></code>
+    </MissingOverrideAttribute>
+  </file>
   <file src="src/Propel/Runtime/Adapter/Pdo/OracleAdapter.php">
     <NullableReturnStatement>
       <code><![CDATA[$dataFetcher->fetchColumn()]]></code>
     </NullableReturnStatement>
   </file>
   <file src="src/Propel/Runtime/Adapter/Pdo/PgsqlAdapter.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[SUPPORTS_ALIASES_IN_DELETE]]></code>
+    </MissingOverrideAttribute>
     <NullableReturnStatement>
       <code><![CDATA[$dataFetcher->fetchColumn()]]></code>
     </NullableReturnStatement>
@@ -257,10 +382,26 @@
       <code><![CDATA[save]]></code>
     </UndefinedInterfaceMethod>
   </file>
+  <file src="src/Propel/Runtime/Collection/CollectionIterator.php">
+    <ParamNameMismatch>
+      <code><![CDATA[$cmp_function]]></code>
+      <code><![CDATA[$cmp_function]]></code>
+    </ParamNameMismatch>
+  </file>
   <file src="src/Propel/Runtime/Connection/ConnectionFactory.php">
     <InvalidArgument>
       <code><![CDATA[$configuration]]></code>
     </InvalidArgument>
+  </file>
+  <file src="src/Propel/Runtime/Connection/DebugPDO.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[$useDebugModeOnInstance]]></code>
+    </MissingOverrideAttribute>
+  </file>
+  <file src="src/Propel/Runtime/Connection/ProfilerConnectionWrapper.php">
+    <MissingOverrideAttribute>
+      <code><![CDATA[$useDebugModeOnInstance]]></code>
+    </MissingOverrideAttribute>
   </file>
   <file src="src/Propel/Runtime/Connection/StatementWrapper.php">
     <InvalidNullableReturnType>

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Propel\Generator\Model;
 
+use function assert;
 use function count;
 use function implode;
 use function in_array;
@@ -197,7 +198,8 @@ class Index extends MappingModel
             }
             $this->columnObjects[] = $column;
         } else {
-            $this->columns[] = $name = $data ? $data['name'] : null;
+            assert(isset($data['name']));
+            $this->columns[] = $name = (string)$data['name'];
             if (isset($data['size']) && (int)$data['size'] > 0) {
                 $this->columnsSize[$name] = (int)$data['size'];
             }

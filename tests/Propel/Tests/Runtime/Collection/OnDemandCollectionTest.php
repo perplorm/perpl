@@ -132,4 +132,18 @@ class OnDemandCollectionTest extends BookstoreEmptyTestBase
 
         $this->books->fromArray([]);
     }
+
+    public function testSerializeException()
+    {
+        $this->expectException(PropelException::class);
+        $this->expectExceptionMessage('The On Demand Collection cannot be serialized');
+        $this->books->serialize();
+    }
+
+    public function testUnserializeException()
+    {
+        $this->expectException(PropelException::class);
+        $this->expectExceptionMessage('The On Demand Collection cannot be serialized');
+        $this->books->unserialize('');
+    }
 }

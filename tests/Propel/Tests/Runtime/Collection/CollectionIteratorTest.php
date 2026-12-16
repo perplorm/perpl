@@ -181,6 +181,9 @@ class CollectionIteratorTest extends BookstoreTestBase
      */
     public function testSortingUsesFlags()
     {
+        if (version_compare(PHP_VERSION, '8.6', '>=')) {
+            $this->markTestSkipped('asort and ksort of ArrayIterator are deprecated since PHP 8.6');
+        }
         $data = ['img10', 'img2'];
         $collection = new Collection($data);
         $iterator = new CollectionIterator($collection);

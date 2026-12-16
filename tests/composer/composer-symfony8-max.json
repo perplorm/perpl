@@ -16,7 +16,7 @@
         }
     ],
     "require": {
-        "php": ">=8.4",
+        "php": ">=8.6",
         "psr/log": "^1.0 || ^2.0 || ^3.0",
         "symfony/yaml": "^8.0.0",
         "symfony/config": "^8.0.0",
@@ -35,7 +35,7 @@
         "phpstan/phpstan": "^2.0",
         "phpunit/phpunit": "^10.0",
         "spryker/code-sniffer": "^0.17.30",
-        "psalm/phar": "^6.0",
+        "psalm/phar": "^7.0",
         "mikey179/vfsstream": "^1.6",
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/extension-installer": "^1.4"
